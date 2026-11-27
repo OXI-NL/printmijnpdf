@@ -82,7 +82,14 @@ jobs:
             echo "als repository-secret met die naam om automatisch deployen aan te zetten."
             exit 0
           fi
-          curl -fsS -X POST "$WEBHOOK" \
+          # Ploi antwoordt met een status-URL inclusief token. Dit logboek is
+          # openbaar bij een publieke repository, dus het antwoord gaat naar
+          # /dev/null; alleen de HTTP-status komt in het log.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$WEBHOOK" \
             -H "Content-Type: application/json" \
-            -d '{"variables":{"branch":"main"}}'
-          echo "Deploy aangevraagd bij Ploi."
+            -d '{"variables":{"branch":"main"}}')
+          echo "Ploi antwoordde met HTTP $code."
+          case "$code" in
+            2*) echo "Deploy aangevraagd." ;;
+            *)  echo "Deploy niet aangevraagd."; exit 1 ;;
+          esac
