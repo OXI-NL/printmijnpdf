@@ -64,3 +64,25 @@ jobs:
 
       - name: Kwetsbaarheden controleren
         run: composer audit --locked
+
+  deploy:
+    needs: [phpunit, javascript, security-audit]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy via Ploi
+        env:
+          WEBHOOK: ${{ secrets.PLOI_DEPLOY_WEBHOOK }}
+        run: |
+          set -euo pipefail
+          if [ -z "$WEBHOOK" ]; then
+            echo "PLOI_DEPLOY_WEBHOOK is niet ingesteld; deploy overgeslagen."
+            echo "Zet de deploy-webhook-URL uit Ploi (site > Repository > Deploy webhook URL)"
+            echo "als repository-secret met die naam om automatisch deployen aan te zetten."
+            exit 0
+          fi
+          curl -fsS -X POST "$WEBHOOK" \
+            -H "Content-Type: application/json" \
+            -d '{"variables":{"branch":"main"}}'
+          echo "Deploy aangevraagd bij Ploi."
