@@ -55,18 +55,18 @@ De planner moet draaien: in Ploi staat bij de site een cronjob die elke minuut `
 2. Open hem daar met het wachtwoord. De ZIP is versleuteld met AES-256. Op een Mac lukt dat niet met dubbelklikken: gebruik **Keka** of **The Unarchiver**. Op Windows: **7-Zip**.
 3. **Pak de ZIP nooit uit in de Dropbox-map zelf.** Uitgepakt zijn de klantgegevens en de sleutels van de site leesbaar, en Dropbox zet ze dan zo online. Dat is bij het ERP op 30 november 2026 gebeurd. Gooi de uitgepakte map weg als je klaar bent.
 4. **Eén bestand** (een factuur, een PDF van een klant): het staat in de ZIP onder `storage/app/private/…`, op dezelfde plek als op de server.
-5. **De hele database:** het bestand in de map `database` moet op de server worden ingelezen. Dat kan niet vanuit de admin; het loopt via de IT'er. Doe dit nooit zomaar: alle bestellingen van ná die back-up zijn daarna weg.
+5. **De hele database:** in de ZIP staat in de map `database` één bestand. Eindigt het op `.sqlite`, dan komt het op de server in de plaats van het databasebestand van de site. Eindigt het op `.sql`, dan moet het in MySQL worden ingelezen. Dat kan niet vanuit de admin; het loopt via de IT'er. Doe dit nooit zomaar: alle bestellingen van ná die back-up zijn daarna weg.
 
 ## De site opbouwen op een nieuwe server
 
 Wat je nodig hebt: het wachtwoord van de ZIP, toegang tot Dropbox en tot GitHub (`OXI-NL/printmijnpdf`), en iemand met toegang tot de nieuwe server.
 
-1. **Server en site inrichten:** PHP 8.4 met de uitbreidingen `gd`, `zip`, `intl` en `mbstring`, en dezelfde soort database als nu (MySQL 8 of SQLite). De site koppel je aan de repository op GitHub.
+1. **Server en site inrichten:** PHP 8.4 met de uitbreidingen `gd`, `zip`, `intl` en `mbstring`, en dezelfde soort database als op het moment van de back-up. Welke dat is, zie je aan het bestand in de map `database` van de ZIP: `.sqlite` (SQLite, geen databaseserver nodig, wel de uitbreiding `pdo_sqlite`) of `.sql` (MySQL 8). De site koppel je aan de repository op GitHub.
 2. **Uitrollen:** de code ophalen en `composer install --no-dev` draaien. De map `vendor` staat niet in git.
 3. **De `.env` terugzetten** uit de ZIP, in de hoofdmap van de site. Pas alleen de databasegegevens van de nieuwe server aan (`DB_…`). De sleutels van Mollie, PostNL, de mail en Dropbox staan erin en werken daarmee weer.
-4. **De database inlezen**, in een lege database:
-   - MySQL: `mysql -u GEBRUIKER -p DATABASE < database/NAAM.sql`
-   - SQLite: zet `database/NAAM.sqlite` uit de ZIP op de plek waar `DB_DATABASE` naar wijst.
+4. **De database terugzetten:**
+   - **SQLite** (`.sqlite` in de ZIP): zet het bestand op de plek waar `DB_DATABASE` naar wijst. Staat die regel niet in de `.env`, dan is dat `database/database.sqlite` in de site. Het bestand moet precies zo heten als de site verwacht. Staan er op die plek nog bestanden die eindigen op `-wal` of `-shm`, haal die dan weg: ze horen bij de oude database. De gebruiker waaronder de site draait moet in het bestand én in de map kunnen schrijven.
+   - **MySQL** (`.sql` in de ZIP): `mysql -u GEBRUIKER -p DATABASE < database/NAAM.sql`, in een lege database.
 5. **De bestanden terugzetten:** de map `storage/app/private` uit de ZIP, op dezelfde plek in de site.
 6. `php artisan migrate --force` draaien. Dat doet alleen iets als de code nieuwer is dan de back-up.
 7. **De planner aanzetten:** de cronjob voor `php artisan schedule:run`, elke minuut.
@@ -91,7 +91,7 @@ Alle waarden staan in de Environment in Ploi. Alleen de eerste vier zijn nodig.
 | `BACKUP_TIME` | Tijdstip van de nachtelijke back-up | `04:30` |
 | `BACKUP_KEEP` | Hoeveel back-ups blijven staan | `14` |
 | `BACKUP_NAME` | Begin van de bestandsnaam | de hostnaam uit `APP_URL` |
-| `BACKUP_MYSQLDUMP` | Pad naar mysqldump, als het niet wordt gevonden | `mysqldump` |
+| `BACKUP_MYSQLDUMP` | Pad naar mysqldump, als het niet wordt gevonden (alleen bij MySQL) | `mysqldump` |
 
 Het tijdstip 04:30 valt na het opruimen van oude PDF's (03:00) en het ophalen van de Mollie-kosten (04:00), en botst niet met de back-up van het ERP (02:30) of de automatische updates van Ploi (02:00 tot 03:10).
 
@@ -102,8 +102,9 @@ De Dropbox-app heeft de rechten `files.content.write` en `files.metadata.read` n
 - `php artisan backup:run` maakt de back-up. `backup:run --pending` doet dat alleen als er in de admin een is aangevraagd. Beide staan in `routes/console.php`.
 - De code staat in `app/Services/Backup`. Het ontwerp is overgenomen van het ERP (erp.nivo.com), waar het sinds 26 november 2026 draait.
 - Er is geen extra pakket: de site praat rechtstreeks met de HTTP-API van Dropbox. Per run haalt hij een toegangstoken op uit de refresh-token. Een groot bestand gaat in delen van 16 MB, en de grootte die Dropbox terugmeldt wordt gecontroleerd.
+- De back-up werkt met SQLite en met MySQL of MariaDB, en kiest zelf aan de hand van `DB_CONNECTION`. Op 30 november 2026 draait printmijnpdf.nl op SQLite (opgave van Elco); de bedoeling is om over te gaan op MySQL. Voor de back-up hoeft er bij die overstap niets te veranderen: vanaf dat moment staat er een `.sql` in de ZIP in plaats van een `.sqlite`.
+- SQLite wordt gekopieerd met `VACUUM INTO`. Dat geeft een samenhangende kopie, ook als er op dat moment een bestelling binnenkomt. De kopie heeft tijdelijk net zoveel schijfruimte nodig als de database zelf.
 - MySQL wordt weggeschreven met `mysqldump --single-transaction --quick --no-tablespaces --loose-set-gtid-purged=OFF`. Het wachtwoord van de database staat in een tijdelijk bestand dat alleen de eigenaar leest, niet op de opdrachtregel. De dump moet eindigen op `Dump completed`. Zonder de GTID-optie weigert MySQL het terugzetten (`ERROR 3546`).
-- SQLite wordt gekopieerd met `VACUUM INTO`. Dat geeft een samenhangende kopie, ook als er op dat moment een bestelling binnenkomt.
 - Er loopt nooit meer dan één back-up tegelijk. Dat bewaakt een slot (`flock`) op een bestand in `storage/app/backup-temp`, niet de cache of de database.
 - De dump en de ZIP staan tijdelijk in `storage/app/backup-temp` en zijn na afloop altijd weg, ook na een fout.
 - Een run die door een deploy of herstart is afgebroken, wordt bij de volgende ronde als mislukt afgesloten.
@@ -113,7 +114,7 @@ De Dropbox-app heeft de rechten `files.content.write` en `files.metadata.read` n
 Op de computer van Elco, met tijdelijke databases en een nagemaakte Dropbox (een map op schijf):
 
 - **MySQL:** een back-up gemaakt met de echte `mysqldump`, de dump uit de ZIP teruggezet in een lege database en per tabel vergeleken met `CHECKSUM TABLE`. Alle tabellen waren gelijk, behalve `backup_runs` (zie hierboven: de back-up staat er zelf als *Bezig* in). Namen met é, ü en een emoji kwamen goed terug. In de dump stonden geen GTID-regels.
-- **SQLite:** een back-up gemaakt, de kopie uit de ZIP geopend en gecontroleerd (`integrity_check`, zelfde aantal bestellingen).
+- **SQLite** (waar printmijnpdf.nl nu op draait): een back-up gemaakt, de kopie uit de ZIP geopend en gecontroleerd (`integrity_check`, zelfde aantal bestellingen). De proef is gedaan met een verse database, niet met een kopie van de echte.
 - In beide gevallen was elk bestand in de ZIP versleuteld met AES-256, zat de PDF van een verzonden order er niet in, en bleef er niets achter in de tijdelijke map.
 
 Nog niet getest: een echte upload naar Dropbox, de mail bij mislukken via de echte mailserver, en de planner op de server. Dat blijkt bij de eerste back-up op printmijnpdf.nl.
