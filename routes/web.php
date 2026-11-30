@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminBackupController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\LandingPageController;
@@ -114,4 +115,8 @@ Route::prefix('admin')->middleware(\App\Http\Middleware\AdminAuth::class)->group
     Route::post('/orders/{orderNumber}/invoice/resend', [AdminController::class, 'resendInvoice'])->name('admin.order.invoice.resend');
     Route::get('/credit-notes/{creditNumber}', [AdminController::class, 'downloadCreditNote'])->name('admin.credit-note.download');
     Route::get('/invoices/monthly', [AdminController::class, 'monthlySummary'])->name('admin.invoices.monthly');
+    // Back-up naar Dropbox (docs/back-up.md)
+    Route::get('/back-up', [AdminBackupController::class, 'index'])->name('admin.backup');
+    Route::post('/back-up/test', [AdminBackupController::class, 'test'])->name('admin.backup.test');
+    Route::post('/back-up/nu', [AdminBackupController::class, 'request'])->name('admin.backup.request');
 });

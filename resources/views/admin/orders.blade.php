@@ -308,6 +308,7 @@
         <h1>📦 Bestellingen</h1>
         <div class="header-right">
             <span class="user-info">Ingelogd als: {{ session('admin_username', 'Admin') }}</span>
+            <a href="{{ route('admin.backup') }}">Back-up</a>
             <a href="/">← Site bekijken</a>
             <form action="{{ route('admin.logout') }}" method="POST" style="margin: 0;">
                 @csrf
@@ -333,6 +334,7 @@
         @if($errors->any())
             <div class="alert alert-error">{{ $errors->first() }}</div>
         @endif
+        @include('admin.partials.backup-notice')
 
         <div class="stats">
             <div class="stat-card highlight">

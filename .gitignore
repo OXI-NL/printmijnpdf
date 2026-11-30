@@ -15,3 +15,6 @@
 
 # Geuploade klant-PDF's en proefbestanden (Laravel 11+ standaard-schijf)
 /storage/app/private/
+
+# Tijdelijke map van de back-up naar Dropbox (dump en ZIP, na afloop leeg)
+/storage/app/backup-temp/
