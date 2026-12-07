@@ -34,6 +34,12 @@ class PdfFormatValidator
      */
     private const TOLERANCE_PT = 5.0;
 
+    /**
+     * Hoeveel lagen de paginaboom hoogstens diep mag zijn bij het zoeken naar
+     * een geërfde box. Ruim: in de praktijk zijn het er één tot vier.
+     */
+    private const MAX_TREE_DEPTH = 32;
+
     private const TYPICAL_BLEED_PT = 8.504;
 
     /**
@@ -86,10 +92,20 @@ class PdfFormatValidator
                 $results[] = $this->analyzePage($pageContent, $content, $index);
             }
 
-            // Bij PDF 1.5+ staan pagina-objecten vaak gecomprimeerd in een object
-            // stream, zonder "obj … endobj" eromheen; dan leest FPDI de boxen uit
-            if (empty($results)) {
-                $results = $this->analyzePagesWithFpdi($filePath);
+            // De snelle lezer hierboven kent niet elke PDF-opbouw (bv. PDF 1.5+
+            // met pagina-objecten in een object stream). Komt hij er bij ook maar
+            // één pagina niet uit, dan leest FPDI de boxen met een echte parser.
+            // Een leesbare PDF mag nooit als "afwijkend formaat" bij de klant komen.
+            if (empty($results) || in_array(null, $results, true)) {
+                $fpdiResults = $this->analyzePagesWithFpdi($filePath);
+                if (!empty($fpdiResults) && !in_array(null, $fpdiResults, true)) {
+                    $results = $fpdiResults;
+                } else {
+                    Log::warning('PdfFormatValidator: formaat niet te bepalen, ook niet met FPDI', [
+                        'file' => basename($filePath),
+                        'pages_found' => count($results),
+                    ]);
+                }
             }
 
             if (empty($results)) {
@@ -184,14 +200,29 @@ class PdfFormatValidator
      */
     private function analyzePage(string $pageContent, string $fullContent, int $pageIndex): ?array
     {
-        // Detecteer rotatie op de pagina
-        $rotation = $this->detectRotation($pageContent);
+        // De pagina zelf, daarna zijn /Pages-ouders tot aan de wortel: boxen en
+        // rotatie die niet op de pagina staan, erft hij van de dichtstbijzijnde ouder
+        $nodes = array_merge([$pageContent], $this->ancestors($pageContent, $fullContent));
+
+        $rotation = 0;
+        foreach ($nodes as $node) {
+            $found = $this->detectRotation($node);
+            if ($found !== null) {
+                $rotation = $found;
+                break;
+            }
+        }
 
         $boxes = [];
         foreach (self::BOX_PRIORITY as $boxName) {
-            // Als de box niet direct op de pagina staat, zoek in het parent Pages-object
-            $boxes[$boxName] = $this->extractBox($pageContent, $boxName, $fullContent)
-                ?? $this->extractBoxFromParent($pageContent, $fullContent, $boxName);
+            $boxes[$boxName] = null;
+            foreach ($nodes as $node) {
+                $box = $this->extractBox($node, $boxName, $fullContent);
+                if ($box !== null) {
+                    $boxes[$boxName] = $box;
+                    break;
+                }
+            }
         }
 
         return $this->resolve($boxes, $rotation);
@@ -306,7 +337,9 @@ class PdfFormatValidator
     private function extractBox(string $content, string $boxName, string $fullContent = ''): ?array
     {
         // Inline array: /TrimBox [0 0 419.53 595.28]
-        $pattern = '/\/' . $boxName . '\s*\[\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\]/';
+        // Coördinaten mogen negatief zijn, bv. /MediaBox [-9 -9 604.28 850.89]
+        $number = '([-+]?[\d.]+)';
+        $pattern = '/\/' . $boxName . '\s*\[\s*' . $number . '\s+' . $number . '\s+' . $number . '\s+' . $number . '\s*\]/';
 
         if (preg_match($pattern, $content, $matches)) {
             $x1 = floatval($matches[1]);
@@ -324,7 +357,7 @@ class PdfFormatValidator
                 $objId = $refMatch[1];
                 $objPattern = '/(?<!\d)' . $objId . '\s+0\s+obj\s*(.*?)endobj/s';
                 if (preg_match($objPattern, $fullContent, $objMatch)) {
-                    $arrayPattern = '/\[\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\]/';
+                    $arrayPattern = '/\[\s*' . $number . '\s+' . $number . '\s+' . $number . '\s+' . $number . '\s*\]/';
                     if (preg_match($arrayPattern, $objMatch[1], $arrMatch)) {
                         return [abs(floatval($arrMatch[3]) - floatval($arrMatch[1])),
                                 abs(floatval($arrMatch[4]) - floatval($arrMatch[2]))];
@@ -337,33 +370,52 @@ class PdfFormatValidator
     }
 
     /**
-     * Zoek een box in het parent Pages-object (voor gedeelde MediaBox).
+     * De /Pages-objecten boven een pagina, van de directe ouder tot de wortel.
+     *
+     * De paginaboom kan meerdere lagen diep zijn: macOS ("Bewaar als PDF")
+     * groepeert pagina's per acht onder tussenknopen en zet de MediaBox alleen
+     * op de wortel. Wie maar één laag omhoog kijkt, vindt dan geen formaat.
+     *
+     * @return string[]
      */
-    private function extractBoxFromParent(string $pageContent, string $fullContent, string $boxName): ?array
+    private function ancestors(string $pageContent, string $fullContent): array
     {
-        // Zoek het parent-reference
-        if (preg_match('/\/Parent\s+(\d+)\s+0\s+R/', $pageContent, $parentMatch)) {
+        $chain = [];
+        $seen = [];
+        $current = $pageContent;
+
+        while (count($chain) < self::MAX_TREE_DEPTH
+            && preg_match('/\/Parent\s+(\d+)\s+0\s+R/', $current, $parentMatch)) {
             $parentId = $parentMatch[1];
-            // Zoek het parent object
-            $pattern = '/(?<!\d)' . $parentId . '\s+0\s+obj\s*(.*?)endobj/s';
-            if (preg_match($pattern, $fullContent, $parentObj)) {
-                return $this->extractBox($parentObj[1], $boxName, $fullContent);
+            // Een kapotte PDF kan naar zichzelf terugverwijzen
+            if (isset($seen[$parentId])) {
+                break;
             }
+            $seen[$parentId] = true;
+
+            $pattern = '/(?<!\d)' . $parentId . '\s+0\s+obj\s*(.*?)endobj/s';
+            if (!preg_match($pattern, $fullContent, $parentObj)) {
+                break;
+            }
+
+            $current = $parentObj[1];
+            $chain[] = $current;
         }
 
-        return null;
+        return $chain;
     }
 
     /**
-     * Detecteer de /Rotate waarde van een pagina.
+     * De /Rotate-waarde van een pagina of /Pages-knoop (0, 90, 180 of 270),
+     * of null als die er niet op staat.
      */
-    private function detectRotation(string $pageContent): int
+    private function detectRotation(string $content): ?int
     {
-        if (preg_match('/\/Rotate\s+(\d+)/', $pageContent, $matches)) {
-            return intval($matches[1]) % 360;
+        if (preg_match('/\/Rotate\s+(-?\d+)/', $content, $matches)) {
+            return (intval($matches[1]) % 360 + 360) % 360;
         }
 
-        return 0;
+        return null;
     }
 
     /**
