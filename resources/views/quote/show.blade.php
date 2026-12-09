@@ -103,6 +103,15 @@
                     <a class="btn-link" href="{{ route('order.status', $quote->order->order_number) }}">Bekijk de status</a>
                 @endif
             </div>
+        @elseif($quote->isArchived())
+            <div class="card center">
+                <div class="status-icon wait">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                </div>
+                <h1>Dit voorstel is niet meer beschikbaar</h1>
+                <p class="subtitle">Prijsvoorstel {{ $quote->reference }} is afgesloten. Wil je het alsnog laten maken? Laat het ons weten, dan sturen we je een nieuw voorstel.</p>
+                <p class="contact">Bel <a href="tel:0152192525">015-219 2525</a> of mail <a href="mailto:info@printmijnpdf.nl?subject={{ rawurlencode('Prijsvoorstel ' . $quote->reference) }}">info@printmijnpdf.nl</a>.</p>
+            </div>
         @elseif($quote->isNew())
             <div class="card center">
                 <div class="status-icon wait">

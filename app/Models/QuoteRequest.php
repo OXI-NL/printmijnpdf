@@ -23,6 +23,7 @@ class QuoteRequest extends Model
         'reference',
         'token',
         'status',
+        'archived_at',
         'customer_name',
         'customer_email',
         'customer_phone',
@@ -57,6 +58,7 @@ class QuoteRequest extends Model
         'requested_quantity' => 'integer',
         'price_print' => 'integer',
         'price_shipping' => 'integer',
+        'archived_at' => 'datetime',
         'quoted_at' => 'datetime',
         'expires_at' => 'datetime',
         'paid_at' => 'datetime',
@@ -86,6 +88,11 @@ class QuoteRequest extends Model
         return $this->status === self::STATUS_NEW;
     }
 
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
     public function isPaid(): bool
     {
         return $this->status === self::STATUS_PAID;
@@ -99,7 +106,13 @@ class QuoteRequest extends Model
     /** De klant kan nu betalen: er is een voorstel, het is nog geldig en nog niet betaald */
     public function isPayable(): bool
     {
-        return $this->status === self::STATUS_QUOTED && ! $this->isExpired();
+        return $this->status === self::STATUS_QUOTED && ! $this->isExpired() && ! $this->isArchived();
+    }
+
+    /** Alleen de aanvragen die nog in de werklijst horen */
+    public function scopeNotArchived($query)
+    {
+        return $query->whereNull('archived_at');
     }
 
     public function url(): string
@@ -152,6 +165,10 @@ class QuoteRequest extends Model
 
     public function getStatusLabelAttribute(): string
     {
+        if ($this->isArchived()) {
+            return 'Gearchiveerd';
+        }
+
         if ($this->status === self::STATUS_QUOTED && $this->isExpired()) {
             return 'Voorstel verlopen';
         }

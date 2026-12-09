@@ -29,6 +29,13 @@
             <div class="alert alert-error">{{ session('error') }}</div>
         @endif
 
+        @if($quote->isArchived())
+            <div class="alert alert-info">
+                <strong>Gearchiveerd</strong> op {{ $quote->archived_at->format('d-m-Y H:i') }}.
+                De klant kan niet meer betalen en de ingestuurde PDF is verwijderd.
+            </div>
+        @endif
+
         @if($quote->isPaid())
             <div class="alert alert-success">
                 <strong>Betaald</strong> op {{ $quote->paid_at?->format('d-m-Y H:i') }}.
@@ -37,7 +44,7 @@
                     <a href="{{ route('admin.orders') }}">bestellingen</a>, met het label Maatwerk.
                 @endif
             </div>
-        @elseif(! $quote->isNew())
+        @elseif(! $quote->isNew() && ! $quote->isArchived())
             <div class="alert {{ $quote->isExpired() ? 'alert-error' : 'alert-info' }}">
                 Prijsvoorstel verstuurd op {{ $quote->quoted_at?->format('d-m-Y H:i') }}.
                 @if($quote->isExpired())
@@ -85,7 +92,7 @@
             </div>
         </div>
 
-        @unless($quote->isPaid())
+        @unless($quote->isPaid() || $quote->isArchived())
             <div class="card">
                 <div class="card-header">
                     <h2>{{ $quote->isNew() ? 'Prijsvoorstel maken' : 'Prijsvoorstel aanpassen en opnieuw versturen' }}</h2>
@@ -169,7 +176,7 @@
             </div>
         @endunless
 
-        @unless($quote->isNew())
+        @unless($quote->isNew() || $quote->isArchived())
             <div class="card">
                 <div class="card-header"><h2>Betaallink van de klant</h2></div>
                 <div class="card-body">
@@ -203,6 +210,28 @@
                 </div>
             </div>
         @endif
+
+        <div class="card">
+            <div class="card-header">
+                <h2>{{ $quote->isArchived() ? 'Terug in de lijst' : 'Archiveren' }}</h2>
+            </div>
+            <div class="card-body">
+                @if($quote->isArchived())
+                    <p class="muted">Deze aanvraag staat in het archief. Je kunt hem terughalen, maar de ingestuurde PDF is bij het archiveren verwijderd en komt niet terug.</p>
+                    <form method="POST" action="{{ route('admin.quotes.unarchive', $quote) }}">
+                        @csrf
+                        <button type="submit" class="btn btn-secondary">Terug in de lijst zetten</button>
+                    </form>
+                @else
+                    <p class="muted">Haal een testaanvraag, een dubbele of een aanvraag waar je niets mee doet uit de lijst. De klant kan daarna niet meer betalen en de ingestuurde PDF wordt verwijderd.</p>
+                    <form method="POST" action="{{ route('admin.quotes.archive', $quote) }}"
+                          onsubmit="return confirm('Aanvraag {{ $quote->reference }} archiveren? De ingestuurde PDF wordt verwijderd en komt niet terug.');">
+                        @csrf
+                        <button type="submit" class="btn btn-secondary">Archiveren</button>
+                    </form>
+                @endif
+            </div>
+        </div>
     </div>
 
     <script>

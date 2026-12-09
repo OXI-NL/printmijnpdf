@@ -128,6 +128,8 @@ Route::prefix('admin')->middleware(\App\Http\Middleware\AdminAuth::class)->group
     Route::get('/aanvragen/{quote}', [AdminQuoteController::class, 'show'])->name('admin.quotes.show');
     Route::get('/aanvragen/{quote}/pdf', [AdminQuoteController::class, 'pdf'])->name('admin.quotes.pdf');
     Route::post('/aanvragen/{quote}/voorstel', [AdminQuoteController::class, 'propose'])->name('admin.quotes.propose');
+    Route::post('/aanvragen/{quote}/archiveer', [AdminQuoteController::class, 'archive'])->name('admin.quotes.archive');
+    Route::post('/aanvragen/{quote}/herstel', [AdminQuoteController::class, 'unarchive'])->name('admin.quotes.unarchive');
 
     // Back-up naar Dropbox (docs/back-up.md)
     Route::get('/back-up', [AdminBackupController::class, 'index'])->name('admin.backup');

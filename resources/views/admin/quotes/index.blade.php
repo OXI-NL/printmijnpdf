@@ -27,11 +27,32 @@
 
         <div class="card">
             <div class="card-header">
-                <h2>Aanvragen @if($newCount > 0)<span class="badge badge-new">{{ $newCount }} nieuw</span>@endif</h2>
-                <span class="muted">Nieuwe aanvragen staan bovenaan</span>
+                <h2>
+                    @if($archief)
+                        Archief
+                    @else
+                        Aanvragen @if($newCount > 0)<span class="badge badge-new">{{ $newCount }} nieuw</span>@endif
+                    @endif
+                </h2>
+                <span class="muted">
+                    @if($archief)
+                        <a href="{{ route('admin.quotes') }}">← Terug naar de aanvragen</a>
+                    @else
+                        Nieuwe aanvragen staan bovenaan
+                        @if($archivedCount > 0)
+                            · <a href="{{ route('admin.quotes', ['archief' => 1]) }}">Archief ({{ $archivedCount }})</a>
+                        @endif
+                    @endif
+                </span>
             </div>
             @if($quotes->isEmpty())
-                <div class="empty">Nog geen aanvragen. Ze komen hier binnen zodra een klant een PDF instuurt die de site niet zelf kan verwerken.</div>
+                <div class="empty">
+                    @if($archief)
+                        Het archief is leeg.
+                    @else
+                        Nog geen aanvragen. Ze komen hier binnen zodra een klant een PDF instuurt die de site niet zelf kan verwerken.
+                    @endif
+                </div>
             @else
                 <div class="table-wrap">
                     <table>
@@ -79,8 +100,8 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <a class="btn {{ $quote->isNew() ? 'btn-primary' : 'btn-secondary' }} btn-small" href="{{ route('admin.quotes.show', $quote) }}">
-                                            {{ $quote->isNew() ? 'Prijs invullen' : 'Openen' }}
+                                        <a class="btn {{ $quote->isNew() && ! $quote->isArchived() ? 'btn-primary' : 'btn-secondary' }} btn-small" href="{{ route('admin.quotes.show', $quote) }}">
+                                            {{ $quote->isNew() && ! $quote->isArchived() ? 'Prijs invullen' : 'Openen' }}
                                         </a>
                                     </td>
                                 </tr>

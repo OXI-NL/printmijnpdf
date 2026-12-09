@@ -59,6 +59,37 @@ class QuoteRequestTest extends TestCase
         ], $overrides));
     }
 
+    /** Een nieuwe aanvraag, rechtstreeks in de database */
+    private function aanvraagInDatabase(array $overrides = []): QuoteRequest
+    {
+        return $this->voorstel(array_merge([
+            'status' => QuoteRequest::STATUS_NEW,
+            'description' => null,
+            'quoted_pages' => null,
+            'quantity' => null,
+            'binding_type' => null,
+            'print_side' => null,
+            'price_print' => null,
+            'price_shipping' => null,
+            'quoted_at' => null,
+            'expires_at' => null,
+        ], $overrides));
+    }
+
+    /** Een geldig ingevuld voorstelformulier voor de admin */
+    private function voorstelFormulier(array $overrides = []): array
+    {
+        return array_merge([
+            'description' => 'Poster A2, mat papier',
+            'pages' => 3,
+            'quantity' => 5,
+            'binding_type' => 'loose',
+            'print_side' => 'double',
+            'price_print' => '45,50',
+            'price_shipping' => '7,50',
+        ], $overrides);
+    }
+
     /** Een aanvraag waar al een prijsvoorstel op staat */
     private function voorstel(array $overrides = []): QuoteRequest
     {
@@ -533,5 +564,117 @@ class QuoteRequestTest extends TestCase
         $this->assertFalse($order->isCustomQuote());
         $this->assertSame('A4', $order->format_label);
         $this->assertSame(url('/'), (new PaymentFailed($order))->retryUrl);
+    }
+    // --- Archiveren ---------------------------------------------------------
+
+    public function test_archiveren_haalt_de_aanvraag_uit_de_lijst(): void
+    {
+        $quote = $this->voorstel();
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('admin.quotes.archive', $quote))
+            ->assertRedirect(route('admin.quotes'));
+
+        $this->assertNotNull($quote->fresh()->archived_at);
+
+        // Niet op de referentie toetsen: die staat ook in de melding boven de lijst
+        $lijst = $this->withSession(['admin_authenticated' => true])->get(route('admin.quotes'));
+        $lijst->assertOk()->assertDontSee($quote->customer_email);
+
+        $archief = $this->withSession(['admin_authenticated' => true])->get(route('admin.quotes', ['archief' => 1]));
+        $archief->assertOk()->assertSee($quote->reference);
+
+        // Op de detailpagina niets meer aanbieden wat niet meer kan
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('admin.quotes.show', $quote))
+            ->assertOk()
+            ->assertSee('Gearchiveerd')
+            ->assertDontSee('Betaallink van de klant')
+            ->assertDontSee('Geldig tot en met')
+            ->assertDontSee('PDF bekijken')
+            ->assertSee('Terug in de lijst zetten');
+    }
+
+    public function test_archiveren_verwijdert_de_ingestuurde_pdf(): void
+    {
+        $quote = $this->voorstel();
+        $this->assertTrue(Storage::disk('local')->exists($quote->pdf_path));
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('admin.quotes.archive', $quote));
+
+        $this->assertFalse(Storage::disk('local')->exists($quote->pdf_path));
+    }
+
+    public function test_gearchiveerd_voorstel_kan_de_klant_niet_meer_betalen(): void
+    {
+        $quote = $this->voorstel();
+        $this->withSession(['admin_authenticated' => true])->post(route('admin.quotes.archive', $quote));
+
+        // Rechtstreeks op de regel toetsen: anders slaagt deze test ook als de
+        // betaling alleen strandt doordat de PDF bij het archiveren verdween
+        $this->assertFalse($quote->fresh()->isPayable());
+
+        $this->get(route('quote.show', $quote->token))
+            ->assertOk()
+            ->assertSee('Dit voorstel is niet meer beschikbaar')
+            ->assertDontSee('Bestellen en betalen met iDEAL');
+
+        $this->betaal($quote->fresh())->assertRedirect(route('quote.show', $quote->token));
+
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_gearchiveerde_aanvraag_krijgt_geen_prijsvoorstel(): void
+    {
+        Mail::fake();
+        $quote = $this->aanvraagInDatabase();
+        $this->withSession(['admin_authenticated' => true])->post(route('admin.quotes.archive', $quote));
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('admin.quotes.propose', $quote), $this->voorstelFormulier())
+            ->assertSessionHas('error');
+
+        Mail::assertNotSent(QuoteProposal::class);
+        $this->assertSame(QuoteRequest::STATUS_NEW, $quote->fresh()->status);
+    }
+
+    public function test_terughalen_zet_de_aanvraag_weer_in_de_lijst(): void
+    {
+        $quote = $this->voorstel();
+        $this->withSession(['admin_authenticated' => true])->post(route('admin.quotes.archive', $quote));
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('admin.quotes.unarchive', $quote))
+            ->assertRedirect(route('admin.quotes.show', $quote));
+
+        $this->assertNull($quote->fresh()->archived_at);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('admin.quotes'))
+            ->assertOk()
+            ->assertSee($quote->reference);
+    }
+
+    public function test_archiveren_vraagt_om_inloggen(): void
+    {
+        $quote = $this->voorstel();
+
+        $this->post(route('admin.quotes.archive', $quote))->assertRedirect(route('admin.login'));
+
+        $this->assertNull($quote->fresh()->archived_at);
+    }
+
+    public function test_nieuwe_aanvragen_tellen_het_archief_niet_mee(): void
+    {
+        $een = $this->aanvraagInDatabase();
+        $twee = $this->aanvraagInDatabase();
+
+        $this->withSession(['admin_authenticated' => true])->post(route('admin.quotes.archive', $een));
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('admin.quotes'))
+            ->assertOk()
+            ->assertSee('1 nieuw');
     }
 }

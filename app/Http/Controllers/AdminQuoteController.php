@@ -19,16 +19,49 @@ class AdminQuoteController extends Controller
     /** Bedrag in euro's zoals de admin het typt: 45, 45,5 of 45,50 (punt mag ook) */
     private const EURO = '/^\s*(?:€\s*)?\d{1,6}(?:[.,]\d{1,2})?\s*$/u';
 
-    public function index()
+    public function index(Request $request)
     {
+        $archief = $request->boolean('archief');
+
         $quotes = QuoteRequest::query()
+            ->when($archief,
+                fn ($q) => $q->whereNotNull('archived_at'),
+                fn ($q) => $q->whereNull('archived_at'))
             ->orderByRaw("CASE status WHEN 'new' THEN 0 WHEN 'quoted' THEN 1 ELSE 2 END")
             ->orderBy('created_at', 'desc')
-            ->paginate(30);
+            ->paginate(30)
+            ->withQueryString();
 
-        $newCount = QuoteRequest::where('status', QuoteRequest::STATUS_NEW)->count();
+        $newCount = QuoteRequest::notArchived()->where('status', QuoteRequest::STATUS_NEW)->count();
+        $archivedCount = QuoteRequest::whereNotNull('archived_at')->count();
 
-        return view('admin.quotes.index', compact('quotes', 'newCount'));
+        return view('admin.quotes.index', compact('quotes', 'newCount', 'archivedCount', 'archief'));
+    }
+
+    /**
+     * Uit de werklijst halen. De aanvraag is daarna niet meer te betalen en de
+     * ingestuurde PDF wordt verwijderd; die komt met herstellen niet terug.
+     */
+    public function archive(QuoteRequest $quote)
+    {
+        if (! $quote->isArchived()) {
+            if ($quote->pdf_path && Storage::disk('local')->exists($quote->pdf_path)) {
+                Storage::disk('local')->delete($quote->pdf_path);
+            }
+
+            $quote->update(['archived_at' => now()]);
+        }
+
+        return redirect()->route('admin.quotes')
+            ->with('success', "Aanvraag {$quote->reference} is gearchiveerd.");
+    }
+
+    public function unarchive(QuoteRequest $quote)
+    {
+        $quote->update(['archived_at' => null]);
+
+        return redirect()->route('admin.quotes.show', $quote)
+            ->with('success', "Aanvraag {$quote->reference} staat weer in de lijst. Let op: de ingestuurde PDF is bij het archiveren verwijderd.");
     }
 
     public function show(QuoteRequest $quote)
@@ -69,6 +102,10 @@ class AdminQuoteController extends Controller
     {
         if ($quote->isPaid()) {
             return back()->with('error', 'Deze aanvraag is al betaald; het voorstel is niet meer te wijzigen.');
+        }
+
+        if ($quote->isArchived()) {
+            return back()->with('error', 'Deze aanvraag is gearchiveerd. Haal hem eerst terug in de lijst.');
         }
 
         $validated = $request->validate([
