@@ -1646,7 +1646,7 @@
                 <p class="modal-sub-warning" style="text-align:center">
                     We printen elk formaat tot en met A3, met één formaat per bestelling.
                     Heeft je PDF meerdere formaten, splits hem dan in aparte bestellingen.
-                    Of stuur je bestand via dit formulier: we kijken ernaar en nemen contact met je op.
+                    Of stuur je bestand via dit formulier: we kijken ernaar en mailen je een prijsvoorstel dat je direct online kunt betalen.
                 </p>
                 <label for="cfName">Naam *</label>
                 <input type="text" id="cfName" placeholder="Je naam" required aria-describedby="cfNameError">
@@ -1657,6 +1657,12 @@
                 <label for="cfPhone">Telefoonnummer *</label>
                 <input type="tel" id="cfPhone" placeholder="06-12345678" required aria-describedby="cfPhoneError">
                 <p class="field-error" id="cfPhoneError">Vul je telefoonnummer in.</p>
+                <label for="cfQuantity">Aantal exemplaren</label>
+                <input type="number" id="cfQuantity" min="1" step="1" inputmode="numeric" placeholder="Bijvoorbeeld 10" aria-describedby="cfQuantityError">
+                <p class="field-error" id="cfQuantityError">Vul een aantal in, bijvoorbeeld 10.</p>
+                <label for="cfNote">Toelichting</label>
+                <textarea id="cfNote" maxlength="2000" placeholder="Bijvoorbeeld: als geniet boekje, of liever losse pagina's" aria-describedby="cfNoteError"></textarea>
+                <p class="field-error" id="cfNoteError">Je toelichting is te lang.</p>
                 <label for="cfFileInput">Bestand *</label>
                 <div class="custom-format-upload-area" id="cfUploadArea" role="button" tabindex="0" aria-label="PDF bestand selecteren">
                     <input type="file" accept=".pdf,application/pdf" id="cfFileInput" style="display:none">
@@ -1671,7 +1677,7 @@
                     <polyline points="22 4 12 14.01 9 11.01"/>
                 </svg>
                 <h3>Aanvraag verstuurd!</h3>
-                <p>Bedankt. We bekijken je bestand en nemen zo snel mogelijk contact met je op. Je ontvangt een bevestiging per e-mail.</p>
+                <p>Bedankt. We bekijken je bestand en mailen je meestal binnen 1 werkdag een prijsvoorstel. Je ontvangt nu eerst een bevestiging per e-mail.</p>
             </div>
         </div>
     </div>
@@ -3642,13 +3648,15 @@
             const name = document.getElementById('cfName').value.trim();
             const email = document.getElementById('cfEmail').value.trim();
             const phone = document.getElementById('cfPhone').value.trim();
+            const quantity = document.getElementById('cfQuantity').value.trim();
+            const note = document.getElementById('cfNote').value.trim();
             let hasErrors = false;
 
             // Reset errors
-            ['cfNameError','cfEmailError','cfPhoneError','cfFileError'].forEach(id => {
+            ['cfNameError','cfEmailError','cfPhoneError','cfQuantityError','cfNoteError','cfFileError'].forEach(id => {
                 document.getElementById(id).style.display = 'none';
             });
-            ['cfName','cfEmail','cfPhone'].forEach(id => {
+            ['cfName','cfEmail','cfPhone','cfQuantity'].forEach(id => {
                 document.getElementById(id).classList.remove('input-error');
             });
 
@@ -3667,6 +3675,11 @@
                 document.getElementById('cfPhone').classList.add('input-error');
                 hasErrors = true;
             }
+            if (quantity && !/^[1-9]\d*$/.test(quantity)) {
+                document.getElementById('cfQuantityError').style.display = 'block';
+                document.getElementById('cfQuantity').classList.add('input-error');
+                hasErrors = true;
+            }
             if (!cfFile) {
                 document.getElementById('cfFileError').style.display = 'block';
                 hasErrors = true;
@@ -3683,6 +3696,8 @@
                 formData.append('name', name);
                 formData.append('email', email);
                 formData.append('phone', phone);
+                if (quantity) formData.append('quantity', quantity);
+                if (note) formData.append('note', note);
                 formData.append('pdf', cfFile);
 
                 const res = await fetch('/api/contact/custom-format', {
@@ -3699,6 +3714,8 @@
                         if (data.errors.name) { document.getElementById('cfNameError').textContent = data.errors.name[0]; document.getElementById('cfNameError').style.display = 'block'; }
                         if (data.errors.email) { document.getElementById('cfEmailError').textContent = data.errors.email[0]; document.getElementById('cfEmailError').style.display = 'block'; }
                         if (data.errors.phone) { document.getElementById('cfPhoneError').textContent = data.errors.phone[0]; document.getElementById('cfPhoneError').style.display = 'block'; }
+                        if (data.errors.quantity) { document.getElementById('cfQuantityError').textContent = data.errors.quantity[0]; document.getElementById('cfQuantityError').style.display = 'block'; }
+                        if (data.errors.note) { document.getElementById('cfNoteError').textContent = data.errors.note[0]; document.getElementById('cfNoteError').style.display = 'block'; }
                         if (data.errors.pdf) { document.getElementById('cfFileError').textContent = data.errors.pdf[0]; document.getElementById('cfFileError').style.display = 'block'; }
                         btn.disabled = false;
                         btn.textContent = 'Verstuur aanvraag';

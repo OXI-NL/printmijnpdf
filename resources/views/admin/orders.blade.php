@@ -301,6 +301,8 @@
             .container { padding: 1rem; }
             th, td { padding: 0.75rem; }
         }
+        .quote-count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: white; color: #e63946; font-size: 12px; font-weight: 700; text-align: center; line-height: 20px; }
+        .maatwerk-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #ede9fe; color: #6d28d9; font-size: 11px; font-weight: 700; margin-right: 4px; }
     </style>
 </head>
 <body>
@@ -308,6 +310,7 @@
         <h1>📦 Bestellingen</h1>
         <div class="header-right">
             <span class="user-info">Ingelogd als: {{ session('admin_username', 'Admin') }}</span>
+            <a href="{{ route('admin.quotes') }}">Aanvragen @if(($newQuoteCount ?? 0) > 0)<span class="quote-count">{{ $newQuoteCount }}</span>@endif</a>
             <a href="{{ route('admin.backup') }}">Back-up</a>
             <a href="/">← Site bekijken</a>
             <form action="{{ route('admin.logout') }}" method="POST" style="margin: 0;">
@@ -457,6 +460,9 @@
                                 </td>
                                 <td class="file-info">
                                     <span class="file-name" title="{{ $order->pdf_original_name }}">{{ $order->pdf_original_name }}</span>
+                                    @if($order->isCustomQuote())
+                                        <div class="file-meta"><span class="maatwerk-badge">Maatwerk</span> {{ $order->custom_description }}</div>
+                                    @endif
                                     <div class="file-meta">
                                         {{ $order->format_label }} • {{ $order->bleed_label }} • {{ $order->pages_label }} pag. • {{ $order->quantity ?? 1 }}× •
                                         @if($order->binding_type === 'booklet')

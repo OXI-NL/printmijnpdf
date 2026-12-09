@@ -18,3 +18,11 @@
 
 # Tijdelijke map van de back-up naar Dropbox (dump en ZIP, na afloop leeg)
 /storage/app/backup-temp/
+
+# Werkmappen met klantbestanden en rapporten (horen niet in een openbare repo)
+/PDF/
+/Security/
+
+# Cachebestanden van het framework
+/storage/framework/cache/data/
+/storage/framework/testing/

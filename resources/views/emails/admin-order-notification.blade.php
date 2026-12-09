@@ -213,6 +213,16 @@
                         <td style="padding: 25px 30px 0;">
                             <p style="color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; margin: 0 0 10px; font-weight: 600;">Prijsspecificatie</p>
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+                                @if($order->isCustomQuote())
+                                <tr>
+                                    <td style="padding: 10px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+                                        <span style="color: #64748b; font-size: 13px;">Maatwerk: {{ $order->custom_description }}</span>
+                                    </td>
+                                    <td style="padding: 10px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; text-align: right;">
+                                        <span style="color: #1e293b; font-size: 13px;">&euro; {{ number_format($order->price_pages / 100, 2, ',', '.') }}</span>
+                                    </td>
+                                </tr>
+                                @else
                                 <tr>
                                     <td style="padding: 10px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
                                         <span style="color: #64748b; font-size: 13px;">Opstartkosten{{ ($order->quantity ?? 1) > 1 ? ' ('.$order->quantity.'×)' : '' }}</span>
@@ -238,6 +248,7 @@
                                         <span style="color: #1e293b; font-size: 13px;">&euro; {{ number_format($order->price_binding / 100, 2, ',', '.') }}</span>
                                     </td>
                                 </tr>
+                                @endif
                                 @endif
                                 <tr>
                                     <td style="padding: 10px 16px;{{ $order->binding_type !== 'booklet' ? ' background: #f8fafc;' : '' }} border-bottom: 1px solid #e2e8f0;">

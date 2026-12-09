@@ -11,6 +11,8 @@ class Order extends Model
 
     protected $fillable = [
         'order_number',
+        'quote_request_id',
+        'custom_description',
         'mollie_payment_id',
         'payment_mode',
         'status',
@@ -97,6 +99,23 @@ class Order extends Model
     ];
 
     /**
+     * Het prijsvoorstel waaruit deze order komt (afwijkend formaat), of null
+     */
+    public function quoteRequest()
+    {
+        return $this->belongsTo(\App\Models\QuoteRequest::class);
+    }
+
+    /**
+     * Maatwerk: order uit een prijsvoorstel. Prijs en omschrijving komen van de
+     * admin, en er wordt geen automatische inslag gemaakt.
+     */
+    public function isCustomQuote(): bool
+    {
+        return $this->quote_request_id !== null;
+    }
+
+    /**
      * Relatie naar factuur
      */
     public function invoice()
@@ -171,6 +190,10 @@ class Order extends Model
      */
     public function getFormatLabelAttribute(): string
     {
+        if ($this->isCustomQuote()) {
+            return $this->trim_size_label === null ? 'Maatwerk' : "{$this->trim_size_label} (maatwerk)";
+        }
+
         return $this->trim_width_mm === null || $this->trim_height_mm === null
             ? $this->format
             : "{$this->trim_size_label} ({$this->format}-tarief)";
@@ -181,6 +204,11 @@ class Order extends Model
      */
     public function getBleedLabelAttribute(): string
     {
+        // Bij maatwerk heeft de admin de PDF zelf beoordeeld
+        if ($this->isCustomQuote()) {
+            return 'maatwerk';
+        }
+
         if ($this->has_bleed && $this->bleed_added) {
             return "met {$this->bleed_mm} mm afloop (door ons aangevuld)";
         }
@@ -195,6 +223,10 @@ class Order extends Model
      */
     public function getFormatShortLabelAttribute(): string
     {
+        if ($this->isCustomQuote() && $this->trim_size_label === null) {
+            return 'Maatwerk';
+        }
+
         return $this->trim_width_mm === null || $this->trim_height_mm === null
             ? $this->format
             : str_replace(' × ', '×', $this->trim_size_label);

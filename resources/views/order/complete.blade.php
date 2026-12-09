@@ -178,7 +178,9 @@
                     <li>Je ontvangt een bevestigingsmail op <strong>{{ $order->customer_email }}</strong></li>
                     <li>Wij printen en binden je document</li>
                     @php($when = ($order->quantity ?? 1) <= 50 ? 'Vóór 11:00 besteld: vandaag' : 'De volgende werkdag')
-                    @if($order->delivery_type === 'pickup')
+                    @if($order->isCustomQuote())
+                    <li>{{ $order->delivery_type === 'pickup' ? 'Je ontvangt een mail zodra het klaarligt om af te halen' : 'Je ontvangt een Track & Trace code zodra het pakket onderweg is' }}</li>
+                    @elseif($order->delivery_type === 'pickup')
                     <li>Je ontvangt een mail zodra het klaarligt</li>
                     <li>{{ $when }} af te halen, tussen 17:00 en 17:30</li>
                     @else
@@ -188,7 +190,11 @@
                 </ol>
             </div>
             @elseif($order->status === 'cancelled')
+            @if($order->isCustomQuote() && $order->quoteRequest?->isPayable())
+            <a href="{{ $order->quoteRequest->url() }}" class="retry-btn">Opnieuw proberen te betalen</a>
+            @else
             <a href="/" class="retry-btn">Opnieuw bestellen</a>
+            @endif
             @endif
         </div>
 

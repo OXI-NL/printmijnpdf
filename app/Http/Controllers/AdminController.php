@@ -6,6 +6,7 @@ use App\Mail\InvoiceMail;
 use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\Order;
+use App\Models\QuoteRequest;
 use App\Services\BookletImpositionService;
 use App\Services\InvoiceService;
 use App\Services\MonthlyInvoiceSummaryService;
@@ -39,7 +40,14 @@ class AdminController extends Controller
 
         $postnlEnabled = PostNLService::isConfigured();
 
-        return view('admin.orders', compact('orders', 'archive', 'activeCount', 'archivedCount', 'postnlEnabled'));
+        // Teller in de kop; vóór de migratie bestaat de tabel nog niet
+        try {
+            $newQuoteCount = QuoteRequest::where('status', QuoteRequest::STATUS_NEW)->count();
+        } catch (\Illuminate\Database\QueryException) {
+            $newQuoteCount = 0;
+        }
+
+        return view('admin.orders', compact('orders', 'archive', 'activeCount', 'archivedCount', 'postnlEnabled', 'newQuoteCount'));
     }
 
     /**

@@ -11,7 +11,7 @@
 
         @if($isCustomerCopy)
             <p>Beste {{ $customerName }},</p>
-            <p>Bedankt voor je aanvraag. We hebben je bestand ontvangen en nemen zo snel mogelijk contact met je op, meestal binnen 1 werkdag.</p>
+            <p>Bedankt voor je aanvraag. We hebben je bestand ontvangen en bekijken het zo snel mogelijk. Meestal binnen 1 werkdag krijg je van ons een prijsvoorstel per e-mail, met een link waarmee je meteen kunt bestellen en betalen.</p>
             <p>Heb je in de tussentijd vragen? Neem dan gerust contact met ons op.</p>
         @else
             <p><strong>Nieuwe aanvraag afwijkend formaat</strong></p>
@@ -20,6 +20,21 @@
                 <strong>E-mail:</strong> {{ $customerEmail }}<br>
                 <strong>Telefoon:</strong> {{ $customerPhone }}
             </p>
+            @if($quote)
+                <p>
+                    <strong>Aanvraag:</strong> {{ $quote->reference }}<br>
+                    @if($quote->requested_quantity)<strong>Gewenst aantal:</strong> {{ $quote->requested_quantity }}<br>@endif
+                    @if($quote->page_count)<strong>Pagina's:</strong> {{ $quote->page_count }}<br>@endif
+                    @if($quote->detected_size_label)<strong>Gemeten formaat:</strong> {{ $quote->detected_size_label }}<br>@endif
+                    @if($quote->rejection_reason)<strong>Reden:</strong> {{ $quote->rejection_reason }}@endif
+                </p>
+                @if($quote->customer_note)
+                    <p><strong>Toelichting van de klant:</strong><br>{!! nl2br(e($quote->customer_note)) !!}</p>
+                @endif
+                <p style="text-align: center; margin: 1.5rem 0;">
+                    <a href="{{ route('admin.quotes.show', $quote) }}" style="display: inline-block; background: #e63946; color: white; padding: 12px 24px; border-radius: 8px; font-weight: 600; text-decoration: none;">Prijs invullen in de admin</a>
+                </p>
+            @endif
             <p>Het PDF-bestand is bijgevoegd.</p>
         @endif
 

@@ -166,7 +166,12 @@
                                                 <td style="padding: 6px 0; color: #64748b; font-size: 13px; vertical-align: top;">→</td>
                                                 <td style="padding: 6px 0; color: #475569; font-size: 13px;">We printen en binden je document</td>
                                             </tr>
-                                            @if($order->delivery_type === 'pickup')
+                                            @if($order->isCustomQuote())
+                                            <tr>
+                                                <td style="padding: 6px 0; color: #64748b; font-size: 13px; vertical-align: top;">→</td>
+                                                <td style="padding: 6px 0; color: #475569; font-size: 13px;">{{ $order->delivery_type === 'pickup' ? 'Je ontvangt een mail zodra het klaarligt om af te halen' : 'Je ontvangt een Track & Trace code zodra het pakket onderweg is' }}</td>
+                                            </tr>
+                                            @elseif($order->delivery_type === 'pickup')
                                             <tr>
                                                 <td style="padding: 6px 0; color: #64748b; font-size: 13px; vertical-align: top;">→</td>
                                                 <td style="padding: 6px 0; color: #475569; font-size: 13px;">Je ontvangt een mail zodra het klaarligt</td>

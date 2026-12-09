@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\QuoteRequest;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
@@ -17,6 +18,7 @@ class CustomFormatRequest extends Mailable
     public string $customerEmail;
     public string $customerPhone;
     public bool $isCustomerCopy;
+    public ?QuoteRequest $quote;
     private ?string $pdfPath;
     private ?string $pdfOriginalName;
 
@@ -27,7 +29,9 @@ class CustomFormatRequest extends Mailable
         bool $isCustomerCopy = false,
         ?string $pdfPath = null,
         ?string $pdfOriginalName = null,
+        ?QuoteRequest $quote = null,
     ) {
+        $this->quote = $quote;
         $this->customerName = $customerName;
         $this->customerEmail = $customerEmail;
         $this->customerPhone = $customerPhone;

@@ -358,6 +358,8 @@ class OrderController extends Controller
                     Log::info("Order {$order->order_number} marked as paid");
                 }
 
+                $this->markQuotePaid($order);
+
                 // Los van de status: complete() kan de order al op 'paid' hebben
                 // gezet voordat deze webhook binnenkwam. De atomaire claim op
                 // paid_processed_at zorgt dat dit precies één keer gebeurt.
@@ -369,8 +371,11 @@ class OrderController extends Controller
                     $this->sendConfirmationEmail($order);
                     $this->notifyAdmin($order);
 
-                    // Maak de inslag (boekje of cut & stack)
-                    $this->createImposition($order);
+                    // Maak de inslag (boekje of cut & stack). Maatwerk verwerkt de
+                    // admin zelf; de inslag is daar vanuit de admin te maken als het past.
+                    if (! $order->isCustomQuote()) {
+                        $this->createImposition($order);
+                    }
                 }
             } elseif ($payment->isCanceled() || $payment->isExpired() || $payment->isFailed()) {
                 // Gebruik alleen 'cancelled' (database ENUM ondersteunt geen 'expired'/'failed')
@@ -415,6 +420,7 @@ class OrderController extends Controller
                         'paid_at' => now(),
                     ]);
                     $order->refresh();
+                    $this->markQuotePaid($order);
 
                     // Emails worden via de webhook verstuurd, niet hier
                     // (voorkomt dubbele emails bij race condition)
@@ -582,6 +588,34 @@ class OrderController extends Controller
     /**
      * Claim de verwerking na betaling; true voor precies één aanroep per order
      */
+    /**
+     * Maatwerk: het prijsvoorstel staat op betaald zodra een van zijn orders betaald is.
+     * Daarna kan de klant er niet nog eens voor betalen.
+     */
+    protected function markQuotePaid(Order $order): void
+    {
+        $quote = $order->quoteRequest;
+        if ($quote === null) {
+            return;
+        }
+
+        if ($quote->isPaid()) {
+            if ($quote->order_id !== $order->id) {
+                Log::warning("Prijsvoorstel {$quote->reference} is twee keer betaald: {$quote->order?->order_number} en {$order->order_number}");
+            }
+
+            return;
+        }
+
+        $quote->update([
+            'status' => \App\Models\QuoteRequest::STATUS_PAID,
+            'order_id' => $order->id,
+            'paid_at' => now(),
+        ]);
+
+        Log::info("Prijsvoorstel {$quote->reference} betaald met order {$order->order_number}");
+    }
+
     protected function claimPaidProcessing(Order $order): bool
     {
         $claimed = Order::whereKey($order->id)

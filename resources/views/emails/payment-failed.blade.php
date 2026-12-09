@@ -78,7 +78,7 @@
                             <p style="color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; margin: 0 0 12px; font-weight: 600;">Wat nu?</p>
                             
                             <p style="color: #64748b; font-size: 14px; line-height: 1.7; margin: 0 0 20px;">
-                                Geen zorgen! Je kunt eenvoudig opnieuw bestellen. Upload je PDF opnieuw en rond de betaling af.
+                                @if($order->isCustomQuote())Geen zorgen! Via de knop hieronder kom je terug bij je prijsvoorstel en kun je opnieuw betalen.@else Geen zorgen! Je kunt eenvoudig opnieuw bestellen. Upload je PDF opnieuw en rond de betaling af.@endif
                             </p>
 
                             <!-- CTA Button -->

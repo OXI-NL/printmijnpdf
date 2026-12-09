@@ -22,7 +22,9 @@ class PaymentFailed extends Mailable
     public function __construct(Order $order)
     {
         $this->order = $order;
-        $this->retryUrl = url('/'); // Terug naar homepage om opnieuw te bestellen
+        // Terug naar de homepage om opnieuw te bestellen; bij maatwerk terug naar het prijsvoorstel
+        $quote = $order->quoteRequest;
+        $this->retryUrl = $quote !== null && $quote->isPayable() ? $quote->url() : url('/');
     }
 
     /**

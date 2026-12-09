@@ -157,6 +157,10 @@ class PakbonService
         $pdf->Cell(20, 8, $order->blank_pages > 0 ? "{$order->page_count}+{$order->blank_pages}" : $order->page_count, 1, 0, 'C');
         $pdf->Cell(20, 8, $quantity, 1, 1, 'C');
 
+        if ($order->isCustomQuote()) {
+            $pdf->Cell(170, 8, self::text('Maatwerk: ' . mb_strimwidth((string) $order->custom_description, 0, 80, '...')), 1, 1, 'L');
+        }
+
         if ($order->binding_type === 'booklet') {
             $pdf->Cell(95, 8, 'Geniet gebrocheerd', 1, 0, 'L');
             $pdf->Cell(75, 8, '', 1, 1, 'C');

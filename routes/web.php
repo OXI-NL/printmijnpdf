@@ -3,10 +3,12 @@
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminBackupController;
+use App\Http\Controllers\AdminQuoteController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\LandingPageController;
 use App\Http\Controllers\LlmsController;
+use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 
@@ -89,6 +91,12 @@ Route::post('/bestelling/{orderNumber}/aankoop-gemeten', [OrderController::class
     ->name('order.purchase-tracked');
 Route::get('/status/{orderNumber}', [OrderController::class, 'status'])->name('order.status');
 
+// Prijsvoorstel voor een afwijkend formaat: persoonlijke link uit de mail
+Route::get('/maatwerk/{token}', [QuoteController::class, 'show'])->name('quote.show');
+Route::post('/maatwerk/{token}', [QuoteController::class, 'pay'])
+    ->middleware('throttle:10,1')
+    ->name('quote.pay');
+
 // Admin login routes
 Route::get('/admin/login', [AuthController::class, 'showLogin'])->name('admin.login');
 Route::post('/admin/login', [AuthController::class, 'login'])->name('admin.login.submit');
@@ -115,6 +123,12 @@ Route::prefix('admin')->middleware(\App\Http\Middleware\AdminAuth::class)->group
     Route::post('/orders/{orderNumber}/invoice/resend', [AdminController::class, 'resendInvoice'])->name('admin.order.invoice.resend');
     Route::get('/credit-notes/{creditNumber}', [AdminController::class, 'downloadCreditNote'])->name('admin.credit-note.download');
     Route::get('/invoices/monthly', [AdminController::class, 'monthlySummary'])->name('admin.invoices.monthly');
+    // Aanvragen afwijkend formaat: prijs invullen en prijsvoorstel mailen
+    Route::get('/aanvragen', [AdminQuoteController::class, 'index'])->name('admin.quotes');
+    Route::get('/aanvragen/{quote}', [AdminQuoteController::class, 'show'])->name('admin.quotes.show');
+    Route::get('/aanvragen/{quote}/pdf', [AdminQuoteController::class, 'pdf'])->name('admin.quotes.pdf');
+    Route::post('/aanvragen/{quote}/voorstel', [AdminQuoteController::class, 'propose'])->name('admin.quotes.propose');
+
     // Back-up naar Dropbox (docs/back-up.md)
     Route::get('/back-up', [AdminBackupController::class, 'index'])->name('admin.backup');
     Route::post('/back-up/test', [AdminBackupController::class, 'test'])->name('admin.backup.test');

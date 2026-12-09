@@ -223,8 +223,13 @@ class InvoiceService
         // Pagina's printen
         if ($invoice->pages_excl_btw > 0) {
             $pagesBtw = (int) round($invoice->pages_excl_btw * $invoice->btw_percentage / 100);
-            $desc = "Printen " . iconv('UTF-8', 'windows-1252//TRANSLIT', $order->format_short_label) . " - {$order->pages_label} pag.";
-            if ($order->print_side === 'double') $desc .= ' (dubbelzijdig)';
+            if ($order->isCustomQuote()) {
+                // Kolom is 80 mm breed: ingekort zodat hij niet over de bedragen loopt
+                $desc = iconv('UTF-8', 'windows-1252//TRANSLIT', mb_strimwidth((string) $order->custom_description, 0, 52, '...'));
+            } else {
+                $desc = "Printen " . iconv('UTF-8', 'windows-1252//TRANSLIT', $order->format_short_label) . " - {$order->pages_label} pag.";
+                if ($order->print_side === 'double') $desc .= ' (dubbelzijdig)';
+            }
             $pdf->SetFillColor(250, 250, 250);
             $pdf->Cell(80, $rh, $desc, 1, 0, 'L', $fill);
             $pdf->Cell(20, $rh, (string) $quantity, 1, 0, 'C', $fill);
