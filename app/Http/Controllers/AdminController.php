@@ -47,7 +47,13 @@ class AdminController extends Controller
             $newQuoteCount = 0;
         }
 
-        return view('admin.orders', compact('orders', 'archive', 'activeCount', 'archivedCount', 'postnlEnabled', 'newQuoteCount'));
+        // Tellers voor de werkvloer; omzet staat alleen op Financieel (eigenaar)
+        $toPrintCount = Order::where('status', 'paid')->whereNull('archived_at')->count();
+        $shippedTodayCount = Order::where('status', 'shipped')
+            ->whereBetween('shipped_at', [now()->startOfDay(), now()->endOfDay()])
+            ->count();
+
+        return view('admin.orders', compact('orders', 'archive', 'activeCount', 'archivedCount', 'postnlEnabled', 'newQuoteCount', 'toPrintCount', 'shippedTodayCount'));
     }
 
     /**

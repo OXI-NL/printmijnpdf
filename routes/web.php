@@ -3,6 +3,7 @@
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminBackupController;
+use App\Http\Controllers\AdminFinanceController;
 use App\Http\Controllers\AdminQuoteController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContactController;
@@ -122,7 +123,11 @@ Route::prefix('admin')->middleware(\App\Http\Middleware\AdminAuth::class)->group
     Route::get('/orders/{orderNumber}/invoice', [AdminController::class, 'downloadInvoice'])->name('admin.order.invoice.download');
     Route::post('/orders/{orderNumber}/invoice/resend', [AdminController::class, 'resendInvoice'])->name('admin.order.invoice.resend');
     Route::get('/credit-notes/{creditNumber}', [AdminController::class, 'downloadCreditNote'])->name('admin.credit-note.download');
-    Route::get('/invoices/monthly', [AdminController::class, 'monthlySummary'])->name('admin.invoices.monthly');
+    // Omzet en maandoverzicht: alleen het eigenaar-account
+    Route::middleware(\App\Http\Middleware\OwnerAuth::class)->group(function () {
+        Route::get('/financieel', [AdminFinanceController::class, 'index'])->name('admin.finance');
+        Route::get('/invoices/monthly', [AdminController::class, 'monthlySummary'])->name('admin.invoices.monthly');
+    });
     // Aanvragen afwijkend formaat: prijs invullen en prijsvoorstel mailen
     Route::get('/aanvragen', [AdminQuoteController::class, 'index'])->name('admin.quotes');
     Route::get('/aanvragen/{quote}', [AdminQuoteController::class, 'show'])->name('admin.quotes.show');

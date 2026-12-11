@@ -260,7 +260,7 @@ class MollieFeeSyncTest extends TestCase
         $this->order(['mollie_fee' => 39, 'mollie_fee_vat' => 7, 'mollie_net_received' => 1936]);
         $this->order(['order_number' => 'PMP-261028-9999', 'mollie_payment_id' => 'tr_betaald2']);
 
-        $this->withSession(['admin_authenticated' => true])
+        $this->withSession(['admin_authenticated' => true, 'admin_role' => 'owner', 'admin_last_activity' => now()->getTimestamp()])
             ->get('/admin/orders')
             ->assertOk()
             ->assertSee('Mollie − € 0,39')
@@ -351,7 +351,7 @@ class MollieFeeSyncTest extends TestCase
         $order = $this->order(['mollie_fee' => 39, 'mollie_fee_vat' => 7, 'mollie_net_received' => 1936]);
         $this->creditNote($order, ['mollie_fee' => 31, 'mollie_fee_vat' => 5]);
 
-        $this->withSession(['admin_authenticated' => true])
+        $this->withSession(['admin_authenticated' => true, 'admin_role' => 'owner', 'admin_last_activity' => now()->getTimestamp()])
             ->get('/admin/orders')
             ->assertOk()
             ->assertSee('Mollie − € 0,70')

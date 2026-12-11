@@ -95,9 +95,17 @@ class CreditNoteAdminTest extends TestCase
         $this->withSession(['admin_authenticated' => true])
             ->get('/admin/orders')
             ->assertOk()
-            ->assertSee('Terugbetaald € 19,75')
+            ->assertSee('Terugbetaald <span class="money">€ 19,75</span>', false)
             ->assertSee('/admin/credit-notes/C-PMP-261028-0001')
             ->assertSee('data-ship="PMP-261028-2627"', false) // verzenden blijft mogelijk
-            ->assertSeeInOrder(['Omzet totaal', '€ 0,00']);
+            ->assertDontSee('Omzet');
+    }
+
+    public function test_financieel_trekt_de_creditnota_af_van_de_omzet(): void
+    {
+        $this->withSession(['admin_authenticated' => true, 'admin_role' => 'owner', 'admin_last_activity' => now()->getTimestamp()])
+            ->get('/admin/financieel?jaar=2026')
+            ->assertOk()
+            ->assertSeeInOrder(['Omzet sinds de start', '€ 0']);
     }
 }

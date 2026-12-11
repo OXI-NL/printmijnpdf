@@ -302,8 +302,16 @@
             th, td { padding: 0.75rem; }
         }
         .quote-count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: white; color: #e63946; font-size: 12px; font-weight: 700; text-align: center; line-height: 20px; }
+        .money-toggle { margin-left: auto; margin-right: 1rem; background: white; border: 1px solid #dee2e6; color: #1a1a2e; padding: 6px 12px; border-radius: 8px; font-family: inherit; font-size: 13px; cursor: pointer; }
+        .money-toggle:hover { background: #f8f9fa; }
+        .money-toggle[aria-pressed="true"] { background: #1a1a2e; color: white; border-color: #1a1a2e; }
+        .hide-money .money { filter: blur(6px); user-select: none; }
         .maatwerk-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #ede9fe; color: #6d28d9; font-size: 11px; font-weight: 700; margin-right: 4px; }
     </style>
+    <script>
+        // Per apparaat onthouden; staat vóór de pagina getekend wordt, dus geen flits
+        if (localStorage.getItem('pmp-admin-hide-money') === '1') document.documentElement.classList.add('hide-money');
+    </script>
 </head>
 <body>
     <div class="header">
@@ -311,6 +319,9 @@
         <div class="header-right">
             <span class="user-info">Ingelogd als: {{ session('admin_username', 'Admin') }}</span>
             <a href="{{ route('admin.quotes') }}">Aanvragen @if(($newQuoteCount ?? 0) > 0)<span class="quote-count">{{ $newQuoteCount }}</span>@endif</a>
+            @if(session('admin_role') === 'owner')
+                <a href="{{ route('admin.finance') }}">Financieel</a>
+            @endif
             <a href="{{ route('admin.backup') }}">Back-up</a>
             <a href="/">← Site bekijken</a>
             <form action="{{ route('admin.logout') }}" method="POST" style="margin: 0;">
@@ -341,48 +352,20 @@
 
         <div class="stats">
             <div class="stat-card highlight">
-                <div class="label">Totaal bestellingen</div>
-                <div class="value">{{ $activeCount + $archivedCount }}</div>
+                <div class="label">Te printen</div>
+                <div class="value">{{ $toPrintCount }}</div>
             </div>
             <div class="stat-card">
-                <div class="label">Betaald (wacht op print)</div>
-                <div class="value">{{ \App\Models\Order::where('status', 'paid')->count() }}</div>
+                <div class="label">Verzonden vandaag</div>
+                <div class="value">{{ $shippedTodayCount }}</div>
             </div>
             <div class="stat-card">
-                <div class="label">Verzonden</div>
-                <div class="value">{{ \App\Models\Order::where('status', 'shipped')->count() }}</div>
+                <div class="label">Nieuwe aanvragen</div>
+                <div class="value">{{ $newQuoteCount }}</div>
             </div>
             <div class="stat-card">
-                <div class="label">Omzet totaal</div>
-                <div class="value">€ {{ number_format((\App\Models\Order::whereIn('status', ['paid', 'processing', 'shipped', 'delivered'])->sum('price_total') - \App\Models\CreditNote::sum('amount_incl_btw')) / 100, 2, ',', '.') }}</div>
-            </div>
-        </div>
-
-        <!-- Maandoverzicht facturen -->
-        <div class="card" style="margin-bottom: 2rem;">
-            <div class="card-header">
-                <h2>Maandoverzicht facturen</h2>
-                <form method="GET" action="{{ route('admin.invoices.monthly') }}" target="_blank" style="display: flex; gap: 10px; align-items: center;">
-                    <select name="month" style="padding: 6px 10px; border: 2px solid #e9ecef; border-radius: 8px; font-family: inherit; font-size: 14px;">
-                        @foreach(['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'] as $i => $maand)
-                            <option value="{{ $i + 1 }}" {{ (int)now()->month === $i + 1 ? 'selected' : '' }}>{{ ucfirst($maand) }}</option>
-                        @endforeach
-                    </select>
-                    <select name="year" style="padding: 6px 10px; border: 2px solid #e9ecef; border-radius: 8px; font-family: inherit; font-size: 14px;">
-                        @for($y = now()->year; $y >= 2024; $y--)
-                            <option value="{{ $y }}">{{ $y }}</option>
-                        @endfor
-                    </select>
-                    <button type="submit" class="btn btn-primary">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                            <polyline points="14 2 14 8 20 8"/>
-                            <line x1="16" y1="13" x2="8" y2="13"/>
-                            <line x1="16" y1="17" x2="8" y2="17"/>
-                        </svg>
-                        Overzicht genereren
-                    </button>
-                </form>
+                <div class="label">Actieve bestellingen</div>
+                <div class="value">{{ $activeCount }}</div>
             </div>
         </div>
 
@@ -393,6 +376,7 @@
                     <a href="{{ route('admin.orders') }}" class="{{ $archive ? '' : 'active' }}">Actief ({{ $activeCount }})</a>
                     <a href="{{ route('admin.orders', ['archief' => 1]) }}" class="{{ $archive ? 'active' : '' }}">Archief ({{ $archivedCount }})</a>
                 </nav>
+                <button type="button" class="money-toggle" id="moneyToggle" aria-pressed="false" onclick="toggleMoney()">Bedragen verbergen</button>
             </div>
 
             @if($orders->count() > 0)
@@ -479,8 +463,9 @@
                                     </div>
                                 </td>
                                 <td class="price">
-                                    € {{ number_format($order->price_total / 100, 2, ',', '.') }}
-                                    @if($order->mollie_fee !== null)
+                                    <span class="money">€ {{ number_format($order->price_total / 100, 2, ',', '.') }}</span>
+                                    @if(session('admin_role') !== 'owner')
+                                    @elseif($order->mollie_fee !== null)
                                         @php $refundFee = (int) $order->creditNotes->sum('mollie_fee'); @endphp
                                         <br><small class="mollie-fee" title="Mollie-transactiekosten incl. btw, ingehouden op de balance: betaling € {{ number_format($order->mollie_fee / 100, 2, ',', '.') }}{{ $refundFee > 0 ? ' + terugstorting € ' . number_format($refundFee / 100, 2, ',', '.') : '' }}">Mollie − {{ $order->formatted_mollie_fee }}</small>
                                     @elseif($order->isPaid() && $order->mollie_payment_id)
@@ -500,7 +485,7 @@
                                         @endswitch
                                     </span>
                                     @if($order->creditNotes->isNotEmpty())
-                                        <br><span class="refund-badge" title="{{ $order->creditNotes->pluck('credit_number')->join(', ') }}">Terugbetaald € {{ number_format($order->refunded_amount / 100, 2, ',', '.') }}</span>
+                                        <br><span class="refund-badge" title="{{ $order->creditNotes->pluck('credit_number')->join(', ') }}">Terugbetaald <span class="money">€ {{ number_format($order->refunded_amount / 100, 2, ',', '.') }}</span></span>
                                     @endif
                                 </td>
                                 <td class="date">
@@ -725,6 +710,20 @@
     </div>
 
     <script>
+        function toggleMoney() {
+            const hidden = document.documentElement.classList.toggle('hide-money');
+            localStorage.setItem('pmp-admin-hide-money', hidden ? '1' : '0');
+            syncMoneyToggle();
+        }
+        function syncMoneyToggle() {
+            const button = document.getElementById('moneyToggle');
+            if (!button) return;
+            const hidden = document.documentElement.classList.contains('hide-money');
+            button.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+            button.textContent = hidden ? 'Bedragen tonen' : 'Bedragen verbergen';
+        }
+        syncMoneyToggle();
+
         let shipOrder = null;
 
         function openShipModal(order) {
