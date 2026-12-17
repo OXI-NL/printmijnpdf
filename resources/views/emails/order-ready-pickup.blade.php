@@ -48,8 +48,14 @@
                             </p>
 
                             <p style="color: #64748b; font-size: 15px; margin: 0 0 28px; line-height: 1.7;">
-                                Je bestelling is klaar en kan worden afgehaald op het adres hieronder.
+                                @if($shipment?->isReship())
+                                    Er ligt een nieuwe levering voor je klaar, die je kunt afhalen op het adres hieronder.
+                                @else
+                                    Je bestelling is klaar en kan worden afgehaald op het adres hieronder.
+                                @endif
                             </p>
+
+                            @include('emails.partials.shipment-message')
 
                             <!-- Afhaaltijd box -->
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#166534" style="background: #166534; border-radius: 14px; margin-bottom: 25px;">
@@ -108,7 +114,10 @@
                         </td>
                     </tr>
 
-                    @include('emails.partials.review')
+                    {{-- Na een klacht is een reviewverzoek niet op zijn plaats --}}
+                    @unless($shipment?->isReship())
+                        @include('emails.partials.review')
+                    @endunless
 
                     <!-- Footer -->
                     <tr>

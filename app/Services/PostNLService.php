@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
+use App\Models\OrderShipment;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -55,6 +56,53 @@ class PostNLService
      */
     public function createLabel(Order $order, string $product): string
     {
+        [$barcode, $pdf] = $this->requestLabel($order, $product);
+
+        // Een eerder label van deze order vervalt; PostNL rekent alleen gescande zendingen
+        self::deleteLabel($order);
+        $path = self::labelPath($order);
+        Storage::disk('local')->put($path, $pdf);
+
+        $order->update([
+            'postnl_barcode' => $barcode,
+            'postnl_product' => $product,
+            'postnl_label_path' => $path,
+            'postnl_label_created_at' => now(),
+        ]);
+
+        return $barcode;
+    }
+
+    /**
+     * Label voor een herdruk, vervanging of nalevering: eigen bestand en eigen
+     * barcode op de zending, zodat het label van de eerste levering blijft staan.
+     *
+     * @throws RuntimeException met een melding die de admin kan lezen
+     */
+    public function createShipmentLabel(OrderShipment $shipment, string $product): string
+    {
+        [$barcode, $pdf] = $this->requestLabel($shipment->order, $product);
+
+        $shipment->deleteLabel();
+        $path = $shipment->labelPath();
+        Storage::disk('local')->put($path, $pdf);
+
+        $shipment->update([
+            'track_trace' => $barcode,
+            'postnl_product' => $product,
+            'postnl_label_path' => $path,
+            'postnl_label_created_at' => now(),
+        ]);
+
+        return $barcode;
+    }
+
+    /**
+     * @return array{0: string, 1: string} barcode en label-PDF
+     * @throws RuntimeException met een melding die de admin kan lezen
+     */
+    private function requestLabel(Order $order, string $product): array
+    {
         $productConfig = config("postnl.products.{$product}")
             ?? throw new RuntimeException("Onbekende verzendvorm: {$product}");
 
@@ -87,19 +135,7 @@ class PostNLService
             throw new RuntimeException('PostNL gaf geen bruikbaar label terug.');
         }
 
-        // Een eerder label van deze order vervalt; PostNL rekent alleen gescande zendingen
-        self::deleteLabel($order);
-        $path = self::labelPath($order);
-        Storage::disk('local')->put($path, $pdf);
-
-        $order->update([
-            'postnl_barcode' => $shipment['Barcode'],
-            'postnl_product' => $product,
-            'postnl_label_path' => $path,
-            'postnl_label_created_at' => now(),
-        ]);
-
-        return $shipment['Barcode'];
+        return [$shipment['Barcode'], $pdf];
     }
 
     private function payload(Order $order, array $product): array

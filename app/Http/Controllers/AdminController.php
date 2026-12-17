@@ -3,14 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Mail\InvoiceMail;
+use App\Mail\OrderReadyForPickup;
+use App\Mail\OrderShipped;
 use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\Order;
+use App\Models\OrderShipment;
 use App\Models\QuoteRequest;
 use App\Services\BookletImpositionService;
 use App\Services\InvoiceService;
 use App\Services\MonthlyInvoiceSummaryService;
-use App\Services\OrderThumbnailService;
 use App\Services\PakbonService;
 use App\Services\PostNLService;
 use Illuminate\Http\Request;
@@ -29,7 +31,7 @@ class AdminController extends Controller
         $archive = $request->boolean('archief');
 
         $orders = Order::query()
-            ->with('creditNotes')
+            ->with(['creditNotes', 'shipments'])
             ->when($archive, fn ($q) => $q->whereNotNull('archived_at'), fn ($q) => $q->whereNull('archived_at'))
             ->orderBy('created_at', 'desc')
             ->paginate(20)
@@ -132,12 +134,17 @@ class AdminController extends Controller
     /**
      * Genereer pakbon/afleverbon PDF
      */
-    public function pakbon(string $orderNumber)
+    public function pakbon(Request $request, string $orderNumber)
     {
         $order = Order::where('order_number', $orderNumber)->firstOrFail();
 
-        $pdfData = PakbonService::generate($order);
-        $pdfFilename = PakbonService::filename($order);
+        // ?zending=2: pakbon van een herdruk, vervanging of nalevering
+        $shipment = $request->filled('zending')
+            ? $order->shipments()->where('sequence', (int) $request->input('zending'))->firstOrFail()
+            : null;
+
+        $pdfData = PakbonService::generate($order, $shipment);
+        $pdfFilename = PakbonService::filename($order, $shipment);
 
         return response($pdfData, 200, [
             'Content-Type' => 'application/pdf',
@@ -199,6 +206,128 @@ class AdminController extends Controller
     }
 
     /**
+     * Label voor een herdruk, vervanging of nalevering. Het hoort bij een zending die
+     * pas meetelt als de admin de verzending bevestigt; tot dan blijft het klaarstaan.
+     */
+    public function createReshipLabel(Request $request, string $orderNumber)
+    {
+        $request->validate([
+            'product' => 'required|in:' . implode(',', array_keys(config('postnl.products'))),
+            'replace' => 'nullable|boolean',
+        ]);
+
+        $order = Order::where('order_number', $orderNumber)->firstOrFail();
+
+        if (!$order->canReship()) {
+            return response()->json(['error' => 'Opnieuw verzenden kan pas als de bestelling verzonden is.'], 422);
+        }
+        if (!PostNLService::isConfigured()) {
+            return response()->json(['error' => 'PostNL is nog niet ingesteld (POSTNL_API_KEY ontbreekt).'], 422);
+        }
+        if (!PostNLService::supports($order)) {
+            return response()->json(['error' => 'Labels via PostNL alleen voor verzending binnen Nederland.'], 422);
+        }
+
+        $shipment = $this->pendingShipment($order);
+        if ($shipment->postnl_label_path && !$request->boolean('replace')) {
+            return response()->json(['error' => 'Deze zending heeft al een label.', 'has_label' => true], 409);
+        }
+
+        try {
+            $barcode = (new PostNLService())->createShipmentLabel($shipment, $request->input('product'));
+        } catch (\RuntimeException $e) {
+            Log::warning("PostNL-label {$orderNumber} zending {$shipment->sequence} mislukt: " . $e->getMessage());
+            return response()->json(['error' => $e->getMessage()], 502);
+        }
+
+        return response()->json([
+            'barcode' => $barcode,
+            'label_url' => route('admin.order.shipment.label', [$orderNumber, $shipment->sequence]),
+        ]);
+    }
+
+    /**
+     * Label van een zending (A6-PDF); zending 1 gebruikt het label op de order
+     */
+    public function shipmentLabel(string $orderNumber, int $sequence)
+    {
+        $order = Order::where('order_number', $orderNumber)->firstOrFail();
+        $shipment = $order->shipments()->where('sequence', $sequence)->firstOrFail();
+
+        if ($sequence === 1 && !$shipment->postnl_label_path) {
+            return $this->label($orderNumber);
+        }
+        if (!$shipment->hasLabel()) {
+            abort(404, 'Label niet gevonden');
+        }
+
+        return response(Storage::disk('local')->get($shipment->postnl_label_path), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $order->order_number . '_zending' . $sequence . '_label.pdf"',
+        ]);
+    }
+
+    /**
+     * Herdruk, vervanging of nalevering: nieuwe zending vastleggen en de klant mailen
+     * met de reden en het bericht van de admin. Status en omzet blijven ongewijzigd.
+     */
+    public function reship(Request $request, string $orderNumber)
+    {
+        $request->validate([
+            'reason' => 'required|in:' . implode(',', array_keys(OrderShipment::REASONS)),
+            'customer_message' => 'nullable|string|max:1000|required_if:reason,anders',
+            'track_trace' => 'nullable|string|max:50',
+        ], [
+            'customer_message.required_if' => 'Vul bij "Anders" een bericht voor de klant in.',
+        ]);
+
+        $order = Order::where('order_number', $orderNumber)->firstOrFail();
+
+        if (!$order->canReship()) {
+            return redirect()->back()->with('error', 'Opnieuw verzenden kan pas als de bestelling verzonden of afgehaald is.');
+        }
+
+        $isPickup = $order->delivery_type === 'pickup';
+        $shipment = $this->pendingShipment($order);
+        $shipment->update([
+            'reason' => $request->input('reason'),
+            'customer_message' => trim((string) $request->input('customer_message')) ?: null,
+            // Een handmatig ingevulde code gaat voor; anders geldt die van het label
+            'track_trace' => $isPickup ? null : ($request->input('track_trace') ?: $shipment->track_trace),
+            'shipped_at' => now(),
+        ]);
+
+        $mailName = $isPickup ? 'Afhaalmail' : 'Verzendmail';
+        try {
+            Mail::to($order->customer_email, $order->customer_name)->send($isPickup
+                ? new OrderReadyForPickup($order, $shipment)
+                : new OrderShipped($order, $shipment));
+        } catch (\Exception $e) {
+            Log::error("Mail zending {$shipment->sequence} van {$orderNumber} mislukt: " . $e->getMessage());
+            return redirect()->back()->with('error', "Zending {$shipment->sequence} is vastgelegd, maar de mail kon niet worden verzonden: " . $e->getMessage());
+        }
+
+        Log::info("Order {$orderNumber}: zending {$shipment->sequence} ({$shipment->reason}) verstuurd");
+
+        return redirect()->back()->with('success', "{$orderNumber}: zending {$shipment->sequence} vastgelegd, {$mailName} verstuurd naar {$order->customer_email}.");
+    }
+
+    /** De zending in voorbereiding (label gemaakt, nog niet bevestigd), of een nieuwe */
+    private function pendingShipment(Order $order): OrderShipment
+    {
+        // Verzonden zonder vastgelegde eerste zending: die eerst, zodat dit zending 2 wordt
+        if ($order->shipments()->doesntExist()) {
+            $order->recordFirstShipment($order->delivery_type === 'pickup');
+        }
+
+        return $order->shipments()->whereNull('shipped_at')->first()
+            ?? $order->shipments()->create([
+                'sequence' => ((int) $order->shipments()->max('sequence')) + 1,
+                'delivery_type' => $order->delivery_type === 'pickup' ? 'pickup' : 'shipping',
+            ]);
+    }
+
+    /**
      * Update order status (bijv. naar shipped)
      */
     public function updateStatus(Request $request, string $orderNumber)
@@ -233,6 +362,10 @@ class AdminController extends Controller
         // Refresh om de nieuwe waarden te laden
         $order->refresh();
 
+        if ($request->input('status') === 'shipped') {
+            $order->recordFirstShipment($isPickup);
+        }
+
         // DAN pas email verzenden
         if ($shouldSendEmail) {
             try {
@@ -264,7 +397,7 @@ class AdminController extends Controller
     {
         $order = Order::where('order_number', $orderNumber)->firstOrFail();
 
-        $this->deleteFiles($order);
+        $order->deleteFiles();
         $order->delete();
 
         return redirect()->back()->with('success', "Bestelling {$orderNumber} verwijderd.");
@@ -283,7 +416,7 @@ class AdminController extends Controller
         $orders = Order::whereIn('order_number', $request->input('order_numbers'))->get();
 
         foreach ($orders as $order) {
-            $this->deleteFiles($order);
+            $order->deleteFiles();
             $order->delete();
         }
 
@@ -307,14 +440,7 @@ class AdminController extends Controller
             ->get();
 
         foreach ($orders as $order) {
-            $this->deleteFiles($order);
-            $order->update([
-                'pdf_path' => null,
-                'pdf_stored_name' => null,
-                'pdf_imposed_path' => null,
-                'postnl_label_path' => null,
-                'archived_at' => now(),
-            ]);
+            $order->archive();
         }
 
         $count = $orders->count();
@@ -336,21 +462,6 @@ class AdminController extends Controller
             ->update(['archived_at' => null]);
 
         return redirect()->back()->with('success', "{$count} bestelling(en) teruggezet uit het archief.");
-    }
-
-    /**
-     * Verwijder de bestanden van een order: originele PDF, inslag en thumbnail
-     */
-    private function deleteFiles(Order $order): void
-    {
-        if ($order->pdf_path && Storage::disk('local')->exists($order->pdf_path)) {
-            Storage::disk('local')->delete($order->pdf_path);
-        }
-        if ($order->pdf_imposed_path && Storage::disk('local')->exists($order->pdf_imposed_path)) {
-            Storage::disk('local')->delete($order->pdf_imposed_path);
-        }
-        OrderThumbnailService::delete($order);
-        PostNLService::deleteLabel($order);
     }
 
     /**

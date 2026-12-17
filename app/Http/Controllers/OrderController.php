@@ -574,6 +574,8 @@ class OrderController extends Controller
             'shipped_at' => now(),
         ]);
 
+        $order->recordFirstShipment(false);
+
         // Stuur verzendnotificatie email
         $this->sendShippedEmail($order);
 

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
+use App\Models\OrderShipment;
 use App\Pdf\Fpdi;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -14,9 +15,10 @@ class PakbonService
     private const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
     /**
-     * Genereer pakbon PDF en retourneer als string (binary data)
+     * Genereer pakbon PDF en retourneer als string (binary data). Met een zending
+     * na de eerste ("Zending 2 – herdruk") staan datum en Track & Trace van die zending erop.
      */
-    public static function generate(Order $order): string
+    public static function generate(Order $order, ?OrderShipment $shipment = null): string
     {
         $pdf = new Fpdi('P', 'mm', 'A4');
         $pdf->AddPage();
@@ -48,6 +50,12 @@ class PakbonService
         $pdf->SetTextColor(0, 0, 0);
         $isPickup = $order->delivery_type === 'pickup';
         $pdf->Cell(0, 12, $isPickup ? 'PAKBON / AFHAALBON' : 'PAKBON / AFLEVERBON', 0, 1, 'L');
+        if ($shipment?->isReship()) {
+            $pdf->SetFont('Arial', 'B', 13);
+            $pdf->SetTextColor(194, 65, 12);
+            $pdf->Cell(0, 8, self::text(mb_strtoupper($shipment->title)), 0, 1, 'L');
+            $pdf->SetTextColor(0, 0, 0);
+        }
 
         // Lijn
         $pdf->SetDrawColor(230, 57, 70);
@@ -67,18 +75,21 @@ class PakbonService
         $pdf->SetFont('Arial', '', 11);
         $pdf->Cell(0, 7, $order->created_at->format('d-m-Y H:i'), 0, 1);
 
-        if ($order->shipped_at) {
+        $shippedAt = $shipment ? $shipment->shipped_at : $order->shipped_at;
+        $trackTrace = $shipment ? $shipment->track_trace : $order->track_trace;
+
+        if ($shippedAt) {
             $pdf->SetFont('Arial', 'B', 11);
             $pdf->Cell(45, 7, 'Verzenddatum:', 0, 0);
             $pdf->SetFont('Arial', '', 11);
-            $pdf->Cell(0, 7, $order->shipped_at->format('d-m-Y'), 0, 1);
+            $pdf->Cell(0, 7, $shippedAt->format('d-m-Y'), 0, 1);
         }
 
-        if ($order->track_trace) {
+        if ($trackTrace) {
             $pdf->SetFont('Arial', 'B', 11);
             $pdf->Cell(45, 7, 'Track & Trace:', 0, 0);
             $pdf->SetFont('Arial', '', 11);
-            $pdf->Cell(0, 7, $order->track_trace, 0, 1);
+            $pdf->Cell(0, 7, $trackTrace, 0, 1);
         }
 
         $pdf->Ln(10);
@@ -301,8 +312,10 @@ class PakbonService
     /**
      * Retourneer de bestandsnaam voor de pakbon
      */
-    public static function filename(Order $order): string
+    public static function filename(Order $order, ?OrderShipment $shipment = null): string
     {
-        return 'Pakbon_' . $order->order_number . '_' . $order->quantity_tag . '.pdf';
+        $suffix = $shipment?->isReship() ? '_zending' . $shipment->sequence : '';
+
+        return 'Pakbon_' . $order->order_number . '_' . $order->quantity_tag . $suffix . '.pdf';
     }
 }

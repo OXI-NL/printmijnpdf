@@ -113,6 +113,10 @@ Route::prefix('admin')->middleware(\App\Http\Middleware\AdminAuth::class)->group
     Route::post('/orders/{orderNumber}/label', [AdminController::class, 'createLabel'])->name('admin.order.label.create');
     Route::get('/orders/{orderNumber}/label', [AdminController::class, 'label'])->name('admin.order.label');
     Route::post('/orders/{orderNumber}/ship',[AdminController::class, 'updateStatus'])->name('admin.order.ship');
+    // Herdruk, vervanging of nalevering: extra zending met eigen label en mail
+    Route::post('/orders/{orderNumber}/reship/label', [AdminController::class, 'createReshipLabel'])->name('admin.order.reship.label');
+    Route::post('/orders/{orderNumber}/reship', [AdminController::class, 'reship'])->name('admin.order.reship');
+    Route::get('/orders/{orderNumber}/shipments/{sequence}/label', [AdminController::class, 'shipmentLabel'])->whereNumber('sequence')->name('admin.order.shipment.label');
     Route::delete('/orders/{orderNumber}', [AdminController::class, 'destroy'])->name('admin.order.delete');
     Route::post('/orders/bulk-delete', [AdminController::class, 'bulkDestroy'])->name('admin.orders.bulk-delete');
     Route::post('/orders/bulk-archive', [AdminController::class, 'bulkArchive'])->name('admin.orders.bulk-archive');

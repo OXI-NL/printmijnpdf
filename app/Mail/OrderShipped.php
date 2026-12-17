@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Order;
+use App\Models\OrderShipment;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -16,12 +17,16 @@ class OrderShipped extends Mailable
 
     public Order $order;
 
+    /** Herdruk, vervanging of nalevering; null bij de eerste levering */
+    public ?OrderShipment $shipment;
+
     /**
      * Create a new message instance.
      */
-    public function __construct(Order $order)
+    public function __construct(Order $order, ?OrderShipment $shipment = null)
     {
         $this->order = $order;
+        $this->shipment = $shipment;
     }
 
     /**
@@ -30,7 +35,9 @@ class OrderShipped extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '🚚 Je bestelling is onderweg! - ' . $this->order->order_number,
+            subject: ($this->shipment?->isReship()
+                ? '🚚 ' . $this->shipment->ordinal . ' zending onderweg - '
+                : '🚚 Je bestelling is onderweg! - ') . $this->order->order_number,
         );
     }
 

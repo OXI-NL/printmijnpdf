@@ -3,10 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\Order;
-use App\Services\OrderThumbnailService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 class CleanupOldPdfs extends Command
 {
@@ -18,7 +16,7 @@ class CleanupOldPdfs extends Command
     /**
      * The console command description.
      */
-    protected $description = 'Verwijder PDF bestanden ouder dan X dagen (standaard 7 dagen)';
+    protected $description = 'Archiveer afgehandelde bestellingen ouder dan X dagen en verwijder hun PDF (standaard 7 dagen)';
 
     /**
      * Execute the console command.
@@ -30,8 +28,9 @@ class CleanupOldPdfs extends Command
         
         $this->info("Zoeken naar PDF's ouder dan {$days} dagen (voor {$cutoffDate->format('d-m-Y H:i')})...");
 
-        // Zoek orders met PDF's ouder dan X dagen
-        $orders = Order::whereNotNull('pdf_path')
+        // Afgehandelde orders: PDF, inslag, thumbnail en labels weg en meteen naar het
+        // archief. Ook als de PDF eerder al was opgeruimd, zodat de werklijst leeg blijft.
+        $orders = Order::whereNull('archived_at')
             ->where('created_at', '<', $cutoffDate)
             ->whereIn('status', ['shipped', 'delivered', 'cancelled', 'refunded'])
             ->get();
@@ -41,29 +40,10 @@ class CleanupOldPdfs extends Command
 
         foreach ($orders as $order) {
             try {
-                // Check of bestand bestaat
-                if (Storage::disk('local')->exists($order->pdf_path)) {
-                    // Eerst thumbnail en inslag: het thumbnail-pad hangt af van pdf_path
-                    OrderThumbnailService::delete($order);
-                    if ($order->pdf_imposed_path && Storage::disk('local')->exists($order->pdf_imposed_path)) {
-                        Storage::disk('local')->delete($order->pdf_imposed_path);
-                    }
-
-                    // Verwijder het bestand
-                    Storage::disk('local')->delete($order->pdf_path);
-                    
-                    // Update de order
-                    $order->update([
-                        'pdf_path' => null,
-                        'pdf_stored_name' => null,
-                        'pdf_imposed_path' => null,
-                    ]);
-                    
-                    $deleted++;
-                    $this->line("  ✓ Verwijderd: {$order->order_number} ({$order->pdf_original_name})");
-                    
-                    Log::info("PDF cleanup: Deleted PDF for order {$order->order_number}");
-                }
+                $order->archive();
+                $deleted++;
+                $this->line("  ✓ Gearchiveerd: {$order->order_number} ({$order->pdf_original_name})");
+                Log::info("PDF cleanup: order {$order->order_number} gearchiveerd, bestanden verwijderd");
             } catch (\Exception $e) {
                 $errors++;
                 $this->error("  ✗ Fout bij {$order->order_number}: {$e->getMessage()}");
@@ -72,7 +52,7 @@ class CleanupOldPdfs extends Command
         }
 
         $this->newLine();
-        $this->info("Klaar! {$deleted} PDF('s) verwijderd, {$errors} fouten.");
+        $this->info("Klaar! {$deleted} bestelling(en) gearchiveerd en opgeruimd, {$errors} fouten.");
 
         return self::SUCCESS;
     }

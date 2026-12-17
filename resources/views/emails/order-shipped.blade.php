@@ -57,20 +57,35 @@
                                 Goed nieuws, {{ $order->customer_name }}!
                             </p>
                             
+                            @php
+                                $trackTrace = $shipment ? $shipment->track_trace : $order->track_trace;
+                                $shippedAt = $shipment?->shipped_at ?? $order->shipped_at;
+                            @endphp
                             <p style="color: #64748b; font-size: 15px; margin: 0 0 28px; line-height: 1.7;">
-                                Je bestelling is zojuist verzonden en is onderweg naar je toe. Hieronder vind je de Track & Trace code waarmee je je pakket kunt volgen.
+                                @if($shipment?->isReship())
+                                    Er is een nieuwe zending voor je onderweg.
+                                @else
+                                    Je bestelling is zojuist verzonden en is onderweg naar je toe.
+                                @endif
+                                @if($trackTrace)
+                                    Hieronder vind je de Track & Trace code waarmee je je pakket kunt volgen.
+                                @endif
                             </p>
 
+                            @include('emails.partials.shipment-message')
+
+                            @if($trackTrace)
                             <!-- Track & Trace box -->
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border-radius: 14px; margin-bottom: 25px; border: 1px solid #93c5fd;">
                                 <tr>
                                     <td style="padding: 22px; text-align: center;">
                                         <p style="color: #3b82f6; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; margin: 0 0 10px; font-weight: 600;">Track & Trace code</p>
-                                        <p style="color: #1e40af; font-size: 20px; font-weight: 700; margin: 0 0 16px; font-family: 'SF Mono', Monaco, 'Courier New', monospace; letter-spacing: 1px;">{{ $order->track_trace }}</p>
-                                        <a href="https://postnl.nl/tracktrace/?B={{ $order->track_trace }}&P={{ $order->address_postcode }}&D=NL&T=C" style="display: inline-block; background: #3b82f6; color: white; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 14px; font-weight: 600;">Volg je pakket →</a>
+                                        <p style="color: #1e40af; font-size: 20px; font-weight: 700; margin: 0 0 16px; font-family: 'SF Mono', Monaco, 'Courier New', monospace; letter-spacing: 1px;">{{ $trackTrace }}</p>
+                                        <a href="{{ $order->trackTraceUrl($trackTrace) }}" style="display: inline-block; background: #3b82f6; color: white; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 14px; font-weight: 600;">Volg je pakket →</a>
                                     </td>
                                 </tr>
                             </table>
+                            @endif
 
                             <!-- Order nummer box -->
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background: #f8fafc; border-radius: 14px; margin-bottom: 25px; border: 1px solid #e2e8f0;">
@@ -84,7 +99,7 @@
                                                 </td>
                                                 <td style="text-align: right;">
                                                     <p style="color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 4px;">Verzonden op</p>
-                                                    <p style="color: #1e293b; font-size: 15px; font-weight: 600; margin: 0;">{{ $order->shipped_at->format('d-m-Y') }}</p>
+                                                    <p style="color: #1e293b; font-size: 15px; font-weight: 600; margin: 0;">{{ $shippedAt->format('d-m-Y') }}</p>
                                                 </td>
                                             </tr>
                                         </table>
@@ -121,7 +136,10 @@
                         </td>
                     </tr>
 
-                    @include('emails.partials.review')
+                    {{-- Na een klacht is een reviewverzoek niet op zijn plaats --}}
+                    @unless($shipment?->isReship())
+                        @include('emails.partials.review')
+                    @endunless
 
                     <!-- Footer -->
                     <!-- Footer -->

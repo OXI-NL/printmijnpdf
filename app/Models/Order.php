@@ -132,6 +132,96 @@ class Order extends Model
         return $this->hasMany(\App\Models\CreditNote::class);
     }
 
+    /**
+     * Leveringen: de eerste zending en elke herdruk, vervanging of nalevering.
+     * Een rij zonder shipped_at is een opnieuw-verzenden met alleen nog een label.
+     */
+    public function shipments()
+    {
+        return $this->hasMany(OrderShipment::class)->orderBy('sequence');
+    }
+
+    /**
+     * Verwijder de bestanden van een order: originele PDF, inslag, thumbnail en labels
+     */
+    public function deleteFiles(): void
+    {
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        foreach ([$this->pdf_path, $this->pdf_imposed_path] as $path) {
+            if ($path && $disk->exists($path)) {
+                $disk->delete($path);
+            }
+        }
+        \App\Services\OrderThumbnailService::delete($this);
+        \App\Services\PostNLService::deleteLabel($this);
+        $this->shipments->each->deleteLabel();
+    }
+
+    /**
+     * Archiveren: de order (en factuur) blijft bewaard voor de fiscale bewaarplicht,
+     * de PDF, inslag, thumbnail en labels gaan weg zoals de privacyverklaring belooft.
+     */
+    public function archive(): void
+    {
+        $this->deleteFiles();
+        $this->shipments()->whereNotNull('postnl_label_path')->update(['postnl_label_path' => null]);
+        $this->update([
+            'pdf_path' => null,
+            'pdf_stored_name' => null,
+            'pdf_imposed_path' => null,
+            'postnl_label_path' => null,
+            'archived_at' => now(),
+        ]);
+    }
+
+    /** Verzonden of afgehaald: dan kan er opnieuw geleverd worden */
+    public function canReship(): bool
+    {
+        return $this->shipped_at !== null && in_array($this->status, ['shipped', 'delivered'], true);
+    }
+
+    /**
+     * Leg de eerste levering vast. Herdrukken staan in hun eigen rij, dus de velden
+     * op de order (shipped_at, track_trace) blijven altijd die van zending 1.
+     */
+    public function recordFirstShipment(bool $pickup): OrderShipment
+    {
+        return $this->shipments()->updateOrCreate(['sequence' => 1], [
+            'delivery_type' => $pickup ? 'pickup' : 'shipping',
+            'track_trace' => $pickup ? null : $this->track_trace,
+            'postnl_product' => $pickup ? null : $this->postnl_product,
+            'shipped_at' => $this->shipped_at ?? now(),
+        ]);
+    }
+
+    /** Track & Trace van de laatste zending met een code, voor de statuslink in de admin */
+    public function getLatestTrackTraceAttribute(): ?string
+    {
+        $shipments = $this->relationLoaded('shipments') ? $this->shipments : $this->shipments()->get();
+
+        return $shipments->whereNotNull('shipped_at')->whereNotNull('track_trace')->sortByDesc('sequence')->first()?->track_trace
+            ?? $this->track_trace;
+    }
+
+    /** Volgpagina van PostNL; de postcode laat PostNL meteen de details tonen */
+    public function trackTraceUrl(?string $code = null): ?string
+    {
+        $code ??= $this->latest_track_trace;
+        if (blank($code) || $this->delivery_type === 'pickup') {
+            return null;
+        }
+
+        $country = strtoupper($this->address_country ?: 'NL');
+        $country = $country === 'NEDERLAND' ? 'NL' : $country;
+
+        return 'https://postnl.nl/tracktrace/?' . http_build_query([
+            'B' => $code,
+            'P' => strtoupper(str_replace(' ', '', (string) $this->address_postcode)),
+            'D' => $country,
+            'T' => 'C',
+        ]);
+    }
+
     public function getRefundedAmountAttribute(): int
     {
         return (int) $this->creditNotes->sum('amount_incl_btw');

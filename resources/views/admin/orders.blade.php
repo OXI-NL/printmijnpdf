@@ -125,6 +125,10 @@
         .status.cancelled { background: #f8d7da; color: #721c24; }
         .status.pending { background: #ffeeba; color: #856404; }
         .mollie-fee { font-weight: 400; font-size: 11px; color: #6c757d; white-space: nowrap; }
+        a.status { text-decoration: none; }
+        a.status:hover { text-decoration: underline; }
+        .shipment-history { margin-top: 6px; font-size: 11px; color: #6c757d; line-height: 1.5; }
+        .shipment-history a { color: #495057; }
         .refund-badge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #f8d7da; color: #721c24; }
         .checkbox-cell { width: 40px; text-align: center; overflow: visible; text-overflow: clip; }
         .checkbox-cell input[type="checkbox"] {
@@ -295,6 +299,11 @@
         .label-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
         .label-tools a, .manual-link { font-size: 13px; color: #495057; }
         .modal input[readonly] { background: #f8f9fa; color: #495057; }
+        .modal textarea { width: 100%; padding: 10px 14px; border: 2px solid #e9ecef; border-radius: 8px; font-family: inherit; font-size: 14px; line-height: 1.5; resize: vertical; }
+        .modal textarea:focus { outline: none; border-color: #e63946; }
+        .reship-section { border-bottom: 1px solid #e9ecef; padding-bottom: 0.5rem; margin-bottom: 1rem; }
+        .reship-section .choice label { flex: 1 1 45%; font-size: 13px; padding: 8px 10px; }
+        .field-hint { font-size: 12px; color: #6c757d; margin-top: 4px; }
         .modal-actions { display: flex; gap: 10px; margin-top: 1.5rem; }
         .modal-actions .btn { flex: 1; justify-content: center; }
         @media (max-width: 1024px) {
@@ -473,7 +482,8 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <span class="status {{ $order->status }}">
+                                    @php $trackUrl = in_array($order->status, ['shipped', 'delivered'], true) ? $order->trackTraceUrl() : null; @endphp
+                                    <{{ $trackUrl ? 'a' : 'span' }} class="status {{ $order->status }}"@if($trackUrl) href="{{ $trackUrl }}" target="_blank" rel="noopener" title="Volgen bij PostNL: {{ $order->latest_track_trace }}"@endif>
                                         @switch($order->status)
                                             @case('pending') In afwachting @break
                                             @case('paid') Betaald @break
@@ -483,7 +493,24 @@
                                             @case('cancelled') Geannuleerd @break
                                             @default {{ $order->status }}
                                         @endswitch
-                                    </span>
+                                    </{{ $trackUrl ? 'a' : 'span' }}>
+                                    @php $extraShipments = $order->shipments->filter(fn ($s) => $s->isReship() && $s->shipped_at); @endphp
+                                    @if($extraShipments->isNotEmpty())
+                                        <div class="shipment-history">
+                                            @foreach($extraShipments as $shipment)
+                                                <div>
+                                                    {{ $shipment->title }} · {{ $shipment->shipped_at->format('d-m') }}
+                                                    @if($shipment->track_trace && $order->trackTraceUrl($shipment->track_trace))
+                                                        · <a href="{{ $order->trackTraceUrl($shipment->track_trace) }}" target="_blank" rel="noopener">volgen</a>
+                                                    @endif
+                                                    @if($shipment->postnl_label_path)
+                                                        · <a href="{{ route('admin.order.shipment.label', [$order->order_number, $shipment->sequence]) }}" target="_blank">label</a>
+                                                    @endif
+                                                    · <a href="/admin/orders/{{ $order->order_number }}/pakbon?zending={{ $shipment->sequence }}" target="_blank">pakbon</a>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                     @if($order->creditNotes->isNotEmpty())
                                         <br><span class="refund-badge" title="{{ $order->creditNotes->pluck('credit_number')->join(', ') }}">Terugbetaald <span class="money">€ {{ number_format($order->refunded_amount / 100, 2, ',', '.') }}</span></span>
                                     @endif
@@ -580,6 +607,7 @@
                                             @php $postnl = $postnlEnabled && \App\Services\PostNLService::supports($order); @endphp
                                             <button type="button" class="btn btn-success" data-ship="{{ $order->order_number }}" onclick="openShipModal({{ \Illuminate\Support\Js::from([
                                                 'orderNumber' => $order->order_number,
+                                                'customer' => $order->customer_name,
                                                 'postnl' => $postnl,
                                                 'product' => $order->postnl_product ?? \App\Services\PostNLService::defaultProduct($order),
                                                 'barcode' => $order->postnl_barcode,
@@ -594,6 +622,26 @@
                                                 Verzenden
                                             </button>
                                         @endif
+                                    @endif
+                                    @if($order->canReship())
+                                        @php $pending = $order->shipments->first(fn ($s) => !$s->shipped_at); @endphp
+                                        <button type="button" class="btn btn-secondary" data-reship="{{ $order->order_number }}" onclick="openShipModal({{ \Illuminate\Support\Js::from([
+                                            'orderNumber' => $order->order_number,
+                                            'reship' => true,
+                                            'pickup' => $order->delivery_type === 'pickup',
+                                            'postnl' => $postnlEnabled && \App\Services\PostNLService::supports($order),
+                                            'product' => $pending?->postnl_product ?? $order->postnl_product ?? \App\Services\PostNLService::defaultProduct($order),
+                                            'barcode' => $pending?->track_trace,
+                                            'labelUrl' => $pending?->postnl_label_path ? route('admin.order.shipment.label', [$order->order_number, $pending->sequence]) : null,
+                                            'sequence' => $pending?->sequence ?? max(1, (int) $order->shipments->max('sequence')) + 1,
+                                            'customer' => $order->customer_name,
+                                        ]) }})" title="Herdruk, vervanging of nalevering versturen">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <polyline points="1 4 1 10 7 10"/>
+                                                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                                            </svg>
+                                            Opnieuw verzenden
+                                        </button>
                                     @endif
                                     </div>
                                 </td>
@@ -659,7 +707,28 @@
     <!-- Verzend Modal -->
     <div class="modal-overlay" id="shipModal">
         <div class="modal" id="shipModalBox">
-            <h3>📦 Bestelling verzenden <span id="shipOrderNumber" style="color:#6c757d;font-weight:400;font-size:0.9rem;"></span></h3>
+            <h3><span id="shipTitle">📦 Bestelling verzenden</span> <span id="shipOrderNumber" style="color:#6c757d;font-weight:400;font-size:0.9rem;"></span></h3>
+
+            <form id="shipForm" method="POST" onsubmit="return confirmShip()">
+                @csrf
+                <input type="hidden" name="status" value="shipped">
+
+            {{-- Opnieuw verzenden: reden en bericht komen in de mail aan de klant --}}
+            <div class="reship-section" id="reshipSection" hidden>
+                <div class="form-group">
+                    <label>Reden</label>
+                    <div class="choice">
+                        @foreach(\App\Models\OrderShipment::REASONS as $key => $reason)
+                            <label><input type="radio" name="reason" value="{{ $key }}" data-message="{{ $reason['message'] }}" onchange="applyReason(this)"> {{ $reason['label'] }}</label>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="customerMessage">Bericht aan de klant</label>
+                    <textarea id="customerMessage" name="customer_message" rows="4" maxlength="1000"></textarea>
+                    <div class="field-hint">Komt bovenaan de mail en op niets anders. Pas gerust aan.</div>
+                </div>
+            </div>
 
             {{-- Label via PostNL; buitenland of een PostNL-storing: code hieronder handmatig invullen --}}
             <div class="postnl-section" id="postnlSection" hidden>
@@ -685,10 +754,6 @@
                     </div>
                 </div>
             </div>
-
-            <form id="shipForm" method="POST">
-                @csrf
-                <input type="hidden" name="status" value="shipped">
 
                 <div class="form-group" id="trackTraceGroup">
                     <label for="track_trace" id="trackTraceLabel">Track & Trace code (optioneel)</label>
@@ -728,8 +793,19 @@
 
         function openShipModal(order) {
             shipOrder = order;
-            document.getElementById('shipForm').action = '/admin/orders/' + order.orderNumber + '/ship';
+            const base = '/admin/orders/' + order.orderNumber;
+            document.getElementById('shipForm').action = base + (order.reship ? '/reship' : '/ship');
+            document.getElementById('shipTitle').textContent = order.reship
+                ? '🔁 Opnieuw verzenden · zending ' + order.sequence
+                : '📦 Bestelling verzenden';
             document.getElementById('shipOrderNumber').textContent = order.orderNumber;
+            document.getElementById('reshipSection').hidden = !order.reship;
+            if (order.reship) {
+                document.getElementById('customerMessage').value = '';
+                const first = document.querySelector('input[name="reason"]');
+                first.checked = true;
+                applyReason(first);
+            }
             document.getElementById('postnlSection').hidden = !order.postnl;
             document.getElementById('labelError').hidden = true;
             document.querySelectorAll('input[name="postnl_product"]').forEach(r => r.checked = r.value === order.product);
@@ -740,17 +816,45 @@
                 document.getElementById('labelPreview').hidden = true;
                 document.getElementById('labelButton').hidden = false;
                 document.getElementById('shipModalBox').classList.remove('wide');
-                setTrackTrace(order.postnl ? 'hidden' : 'manual');
-                setShipSubmit(order.postnl ? 'Zonder label verzenden' : 'Verzenden');
+                setTrackTrace(order.pickup ? 'none' : (order.postnl ? 'hidden' : 'manual'));
+                setShipSubmit(order.pickup ? 'Afhaalmail versturen' : (order.postnl ? 'Zonder label verzenden' : 'Verzenden'));
             }
             document.getElementById('shipModal').classList.add('active');
+        }
+
+        // Standaardtekst bij de reden; een eigen tekst blijft staan
+        let reasonMessage = '';
+        function applyReason(radio) {
+            const field = document.getElementById('customerMessage');
+            if (field.value.trim() === '' || field.value === reasonMessage) {
+                field.value = radio.dataset.message;
+            }
+            reasonMessage = radio.dataset.message;
+        }
+
+        // Zonder Track & Trace krijgt de klant niets om te volgen: eerst bevestigen
+        function confirmShip() {
+            if (shipOrder.reship) {
+                const reason = document.querySelector('input[name="reason"]:checked')?.value;
+                if (reason === 'anders' && document.getElementById('customerMessage').value.trim() === '') {
+                    alert('Vul bij "Anders" een bericht voor de klant in.');
+                    return false;
+                }
+            }
+            if (shipOrder.pickup || document.getElementById('track_trace').value.trim() !== '') {
+                return true;
+            }
+            const who = shipOrder.customer || 'De klant';
+            return confirm(shipOrder.postnl
+                ? 'Verzenden zonder PostNL-label?\n\n' + who + ' krijgt een verzendmail zonder Track & Trace en PostNL heeft deze zending niet.\n\nWeet je het zeker?'
+                : 'Verzenden zonder Track & Trace?\n\n' + who + ' krijgt een verzendmail zonder code om het pakket te volgen.\n\nWeet je het zeker?');
         }
 
         // PostNL vult de code zelf in; handmatig alleen bij buitenland of een storing
         function setTrackTrace(mode) {
             const input = document.getElementById('track_trace');
-            document.getElementById('trackTraceGroup').hidden = mode === 'hidden';
-            document.getElementById('manualLink').hidden = mode === 'manual' || !shipOrder.postnl;
+            document.getElementById('trackTraceGroup').hidden = mode === 'hidden' || mode === 'none';
+            document.getElementById('manualLink').hidden = mode === 'manual' || mode === 'none' || !shipOrder.postnl;
             document.getElementById('trackTraceLabel').textContent =
                 mode === 'auto' ? 'Track & Trace (automatisch van PostNL)' : 'Track & Trace code (optioneel)';
             input.readOnly = mode === 'auto';
@@ -788,7 +892,7 @@
             error.hidden = true;
 
             try {
-                const response = await fetch('/admin/orders/' + shipOrder.orderNumber + '/label', {
+                const response = await fetch('/admin/orders/' + shipOrder.orderNumber + (shipOrder.reship ? '/reship/label' : '/label'), {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -835,7 +939,7 @@
             // Een nieuw gemaakt label is pas na herladen in de knop van de rij bekend
             if (shipOrder && shipOrder.labelUrl) {
                 const order = Object.assign({}, shipOrder);
-                const button = document.querySelector('button[data-ship="' + CSS.escape(order.orderNumber) + '"]');
+                const button = document.querySelector('button[' + (order.reship ? 'data-reship' : 'data-ship') + '="' + CSS.escape(order.orderNumber) + '"]');
                 if (button) button.onclick = () => openShipModal(Object.assign({}, order));
             }
         }
