@@ -181,6 +181,24 @@ class Order extends Model
     }
 
     /**
+     * Label gemaakt, maar de verzending is nog niet bevestigd: de status blijft dan
+     * staan en de klant heeft geen verzendmail. Geldt voor zending 1 en voor een herdruk.
+     */
+    public function hasUnconfirmedLabel(): bool
+    {
+        if ($this->delivery_type === 'pickup') {
+            return false;
+        }
+        if (in_array($this->status, ['paid', 'processing'], true) && $this->postnl_label_path) {
+            return true;
+        }
+        $shipments = $this->relationLoaded('shipments') ? $this->shipments : $this->shipments()->get();
+
+        return $this->canReship()
+            && $shipments->contains(fn ($s) => !$s->shipped_at && $s->postnl_label_path);
+    }
+
+    /**
      * Leg de eerste levering vast. Herdrukken staan in hun eigen rij, dus de velden
      * op de order (shipped_at, track_trace) blijven altijd die van zending 1.
      */

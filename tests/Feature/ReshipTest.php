@@ -81,6 +81,38 @@ class ReshipTest extends TestCase
         ])]);
     }
 
+    /** Label gemaakt maar niet bevestigd: de rij waarschuwt tot de verzending bevestigd is */
+    public function test_label_zonder_bevestiging_geeft_melding_in_de_rij(): void
+    {
+        Mail::fake();
+        $order = $this->order();
+        $this->fakePostNL('3SNIETBEVESTIGD');
+
+        $this->admin()->postJson("/admin/orders/{$order->order_number}/label", ['product' => 'pakket'])->assertOk();
+
+        $this->assertSame('paid', $order->fresh()->status);
+        Mail::assertNothingSent();
+        $this->admin()->get('/admin/orders')->assertSee('Label gemaakt, niet bevestigd');
+
+        $this->admin()->post("/admin/orders/{$order->order_number}/ship", ['status' => 'shipped']);
+
+        $this->assertSame('3SNIETBEVESTIGD', $order->fresh()->track_trace);
+        $this->admin()->get('/admin/orders')->assertDontSee('Label gemaakt, niet bevestigd');
+    }
+
+    public function test_herdruklabel_zonder_bevestiging_geeft_melding_in_de_rij(): void
+    {
+        $order = $this->shipped();
+        $this->admin()->get('/admin/orders')->assertDontSee('Label gemaakt, niet bevestigd');
+        $this->fakePostNL('3SHERDRUKOPEN');
+
+        $this->admin()->postJson("/admin/orders/{$order->order_number}/reship/label", ['product' => 'pakket'])->assertOk();
+        $this->admin()->get('/admin/orders')->assertSee('Label gemaakt, niet bevestigd');
+
+        $this->admin()->post("/admin/orders/{$order->order_number}/reship", ['reason' => 'herdruk']);
+        $this->admin()->get('/admin/orders')->assertDontSee('Label gemaakt, niet bevestigd');
+    }
+
     public function test_eerste_verzending_legt_zending_1_vast(): void
     {
         $order = $this->shipped();

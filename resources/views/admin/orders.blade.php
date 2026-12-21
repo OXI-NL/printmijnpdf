@@ -129,6 +129,7 @@
         a.status:hover { text-decoration: underline; }
         .shipment-history { margin-top: 6px; font-size: 11px; color: #6c757d; line-height: 1.5; }
         .shipment-history a { color: #495057; }
+        .unconfirmed-badge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #fff3cd; color: #856404; }
         .refund-badge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #f8d7da; color: #721c24; }
         .checkbox-cell { width: 40px; text-align: center; overflow: visible; text-overflow: clip; }
         .checkbox-cell input[type="checkbox"] {
@@ -510,6 +511,9 @@
                                                 </div>
                                             @endforeach
                                         </div>
+                                    @endif
+                                    @if($order->hasUnconfirmedLabel())
+                                        <br><span class="unconfirmed-badge" title="Het PostNL-label bestaat, maar de verzending is niet bevestigd. Klik op {{ $order->canReship() ? 'Opnieuw verzenden' : 'Verzenden' }} en bevestig; dan krijgt de klant de verzendmail.">Label gemaakt, niet bevestigd</span>
                                     @endif
                                     @if($order->creditNotes->isNotEmpty())
                                         <br><span class="refund-badge" title="{{ $order->creditNotes->pluck('credit_number')->join(', ') }}">Terugbetaald <span class="money">€ {{ number_format($order->refunded_amount / 100, 2, ',', '.') }}</span></span>
@@ -933,15 +937,17 @@
         }
 
         function closeShipModal() {
+            // Met een label maar zonder bevestiging blijft de status staan en krijgt de klant geen mail
+            const hasLabel = !!(shipOrder && shipOrder.labelUrl);
+            if (hasLabel && !confirm('Het label is gemaakt, maar de verzending is nog niet bevestigd.\n\n'
+                + (shipOrder.customer || 'De klant') + ' krijgt pas een verzendmail als je op "Bevestig verzending & mail klant" klikt.\n\nToch sluiten zonder te bevestigen?')) {
+                return;
+            }
             document.getElementById('shipModal').classList.remove('active');
             document.getElementById('track_trace').value = '';
             document.getElementById('labelFrame').removeAttribute('src');
-            // Een nieuw gemaakt label is pas na herladen in de knop van de rij bekend
-            if (shipOrder && shipOrder.labelUrl) {
-                const order = Object.assign({}, shipOrder);
-                const button = document.querySelector('button[' + (order.reship ? 'data-reship' : 'data-ship') + '="' + CSS.escape(order.orderNumber) + '"]');
-                if (button) button.onclick = () => openShipModal(Object.assign({}, order));
-            }
+            // Herladen: dan staat het label in de knop en de melding "niet bevestigd" in de rij
+            if (hasLabel) location.reload();
         }
         
         document.getElementById('shipModal').addEventListener('click', function(e) {
