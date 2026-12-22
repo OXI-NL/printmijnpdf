@@ -1,0 +1,68 @@
+name: Deploy
+
+# Handmatig: Actions > Deploy > Run workflow. Kies main als branch.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Branch controleren
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Deze workflow deployt alleen main; gekozen is $GITHUB_REF."
+            echo "Ploi haalt altijd main op, dus een andere branch zou iets anders"
+            echo "uitrollen dan je hier aanwijst."
+            exit 1
+          fi
+
+      - name: Tests van deze commit controleren
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "Commit: $GITHUB_SHA"
+          json=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100")
+          mislukt=0
+          for naam in phpunit javascript security-audit; do
+            uitslag=$(printf '%s' "$json" | jq -r --arg n "$naam" \
+              '[.check_runs[] | select(.name == $n)] | sort_by(.started_at) | last | .conclusion // "ontbreekt"')
+            echo "  $naam: $uitslag"
+            [ "$uitslag" = "success" ] || mislukt=1
+          done
+          if [ "$mislukt" -ne 0 ]; then
+            echo
+            echo "Niet alle tests van deze commit staan op groen; deploy afgebroken."
+            echo "Draai de Tests-workflow opnieuw of push een fix."
+            exit 1
+          fi
+
+      - name: Deploy via Ploi
+        env:
+          WEBHOOK: ${{ secrets.PLOI_DEPLOY_WEBHOOK }}
+        run: |
+          set -euo pipefail
+          if [ -z "$WEBHOOK" ]; then
+            echo "PLOI_DEPLOY_WEBHOOK is niet ingesteld; deploy overgeslagen."
+            echo "Zet de deploy-webhook-URL uit Ploi (site > Repository > Deploy webhook URL)"
+            echo "als repository-secret met die naam."
+            exit 1
+          fi
+          # Ploi antwoordt met een status-URL inclusief token. Dit logboek is
+          # openbaar bij een publieke repository, dus het antwoord gaat naar
+          # /dev/null; alleen de HTTP-status komt in het log.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$WEBHOOK" \
+            -H "Content-Type: application/json" \
+            -d '{"variables":{"branch":"main"}}')
+          echo "Ploi antwoordde met HTTP $code."
+          case "$code" in
+            2*) echo "Deploy aangevraagd." ;;
+            *)  echo "Deploy niet aangevraagd."; exit 1 ;;
+          esac
