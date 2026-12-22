@@ -129,6 +129,8 @@
         a.status:hover { text-decoration: underline; }
         .shipment-history { margin-top: 6px; font-size: 11px; color: #6c757d; line-height: 1.5; }
         .shipment-history a { color: #495057; }
+        .shipment-entry + .shipment-entry { margin-top: 4px; }
+        .shipment-title, .shipment-links { display: block; }
         .unconfirmed-badge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #fff3cd; color: #856404; }
         .refund-badge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #f8d7da; color: #721c24; }
         .checkbox-cell { width: 40px; text-align: center; overflow: visible; text-overflow: clip; }
@@ -499,15 +501,17 @@
                                     @if($extraShipments->isNotEmpty())
                                         <div class="shipment-history">
                                             @foreach($extraShipments as $shipment)
-                                                <div>
-                                                    {{ $shipment->title }} · {{ $shipment->shipped_at->format('d-m') }}
+                                                <div class="shipment-entry">
+                                                    <span class="shipment-title">{{ $shipment->title }} · {{ $shipment->shipped_at->format('d-m') }}</span>
+                                                    <span class="shipment-links">
                                                     @if($shipment->track_trace && $order->trackTraceUrl($shipment->track_trace))
-                                                        · <a href="{{ $order->trackTraceUrl($shipment->track_trace) }}" target="_blank" rel="noopener">volgen</a>
+                                                        <a href="{{ $order->trackTraceUrl($shipment->track_trace) }}" target="_blank" rel="noopener">volgen</a> ·
                                                     @endif
                                                     @if($shipment->postnl_label_path)
-                                                        · <a href="{{ route('admin.order.shipment.label', [$order->order_number, $shipment->sequence]) }}" target="_blank">label</a>
+                                                        <a href="{{ route('admin.order.shipment.label', [$order->order_number, $shipment->sequence]) }}" target="_blank">label</a> ·
                                                     @endif
-                                                    · <a href="/admin/orders/{{ $order->order_number }}/pakbon?zending={{ $shipment->sequence }}" target="_blank">pakbon</a>
+                                                    <a href="/admin/orders/{{ $order->order_number }}/pakbon?zending={{ $shipment->sequence }}" target="_blank">pakbon</a>
+                                                    </span>
                                                 </div>
                                             @endforeach
                                         </div>
