@@ -16,6 +16,13 @@ Artisan::command('inspire', function () {
 // Als je geen cronjob kunt instellen, draait deze cleanup niet automatisch.
 Schedule::command('pdfs:cleanup --days=7')->daily()->at('03:00');
 
+// Vangnet voor terugbetalingen. Normaal maakt de webhook de creditnota, zodra Mollie de terugstorting op
+// 'processing' zet; voor 'queued' en 'pending' belt Mollie niet. Gaat die ene aanroep mis, dan probeert Mollie het
+// 26 uur lang opnieuw en daarna nooit meer, en zou de terugbetaling stil uit de omzetcijfers blijven.
+// Moet vóór sync-fees draaien: die zet de kosten van een terugstorting op de creditnota, en kan dat alleen als
+// de creditnota al bestaat.
+Schedule::command('mollie:sync-refunds --days=120')->daily()->at('03:45');
+
 // Mollie-transactiekosten van nieuwe betalingen ophalen (staan pas op de balance na de betaling)
 Schedule::command('mollie:sync-fees --days=14')->daily()->at('04:00');
 
