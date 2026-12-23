@@ -2,7 +2,7 @@
 @php
     // Teller in het menu; telt wat je na klikken bovenaan ziet staan. Vóór de migratie bestaat de tabel nog niet
     try {
-        $nieuweAanvragen = \App\Models\QuoteRequest::notArchived()->where('status', \App\Models\QuoteRequest::STATUS_NEW)->count();
+        $nieuweAanvragen = \App\Models\QuoteRequest::toDo()->count();
     } catch (\Illuminate\Database\QueryException) {
         $nieuweAanvragen = 0;
     }

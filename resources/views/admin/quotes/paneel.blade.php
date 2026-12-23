@@ -30,6 +30,22 @@
                     <a href="{{ route('admin.orders') }}">bestellingen</a>, met het label Maatwerk.
                 @endif
             </div>
+        @elseif($quote->isChecking() && ! $quote->isArchived())
+            <div class="alert alert-off">
+                <strong>De klant heeft de PDF geüpload.</strong> Bekijk hem en geef hem hieronder vrij. De klant kan pas daarna betalen.
+                @if($quote->page_count !== $quote->quoted_pages)
+                    <br><strong>Let op:</strong> de PDF heeft {{ $quote->page_count ?? 'een onbekend aantal' }} pagina's, in je voorstel staan er {{ $quote->quoted_pages }}.
+                @endif
+            </div>
+        @elseif($quote->isAwaitingPdf() && ! $quote->isArchived())
+            <div class="alert {{ $quote->isExpired() ? 'alert-error' : 'alert-info' }}">
+                Prijsvoorstel verstuurd op {{ $quote->quoted_at?->format('d-m-Y H:i') }}.
+                @if($quote->isExpired())
+                    <strong>Verlopen</strong> op {{ $quote->expires_at->format('d-m-Y') }}: de klant kan geen PDF meer uploaden. Stuur het voorstel opnieuw om het weer 14 dagen geldig te maken.
+                @else
+                    De klant moet nog een PDF uploaden en kan dat tot en met {{ $quote->expires_at?->format('d-m-Y') }}. Je krijgt een mail zodra hij binnen is.
+                @endif
+            </div>
         @elseif(! $quote->isNew() && ! $quote->isArchived())
             <div class="alert {{ $quote->isExpired() ? 'alert-error' : 'alert-info' }}">
                 Prijsvoorstel verstuurd op {{ $quote->quoted_at?->format('d-m-Y H:i') }}.
@@ -44,11 +60,11 @@
         <h3 class="paneel-tussenkop">Wat de klant instuurde</h3>
         <dl class="facts">
             <dt>Bestand</dt>
-            <dd>{{ $quote->pdf_original_name }}</dd>
+            <dd>{{ $quote->pdf_original_name !== '' ? $quote->pdf_original_name : 'nog geen PDF ontvangen' }}</dd>
             <dt>Pagina's</dt>
-            <dd>{{ $quote->page_count ?? 'niet te tellen' }}</dd>
+            <dd>{{ $quote->page_count ?? ($quote->isAwaitingPdf() ? 'nog niet bekend' : 'niet te tellen') }}</dd>
             <dt>Gemeten formaat</dt>
-            <dd>{{ $quote->detected_size_label ?? 'niet te bepalen' }}</dd>
+            <dd>{{ $quote->detected_size_label ?? ($quote->isAwaitingPdf() ? 'nog niet bekend' : 'niet te bepalen') }}</dd>
             <dt>Gewenst aantal</dt>
             <dd>{{ $quote->requested_quantity ?? 'niet ingevuld' }}</dd>
             <dt>Waarom de site hem niet nam</dt>
@@ -69,95 +85,53 @@
         <div class="actions">
             @if($pdfExists)
                 <a class="btn" href="{{ route('admin.quotes.pdf', $quote) }}" target="_blank" rel="noopener">PDF bekijken</a>
-            @else
+            @elseif(! $quote->isAwaitingPdf())
                 <span class="muted">PDF niet meer aanwezig</span>
             @endif
         </div>
 
         @unless($quote->isPaid() || $quote->isArchived())
-            @php $fout = fn (string $veld) => $errors->has($veld) ? 'aria-invalid=true aria-describedby=fout_' . $veld : ''; @endphp
             <section class="blok">
-                <h3>{{ $quote->isNew() ? 'Prijsvoorstel maken' : 'Prijsvoorstel aanpassen en opnieuw versturen' }}</h3>
+                <h3>{{ $quote->isChecking() ? 'PDF vrijgeven' : ($quote->isNew() ? 'Prijsvoorstel maken' : 'Prijsvoorstel aanpassen en opnieuw versturen') }}</h3>
+                @if($quote->isChecking())
+                    <p class="muted">Kijk of het voorstel nog klopt met de PDF en pas het zo nodig aan.</p>
+                @endif
                 <form method="POST" action="{{ route('admin.quotes.propose', $quote) }}" id="proposalForm">
                     @csrf
-                    <div class="field">
-                        <label for="description">Omschrijving
-                            <span class="hint">Staat in de mail, op de factuur en op de pakbon. Bijvoorbeeld: Boekje 21 × 21 cm, 24 pagina's, geniet</span>
-                        </label>
-                        <input class="veld" type="text" id="description" name="description" maxlength="120" value="{{ old('description', $defaults['description']) }}" required {{ $fout('description') }}>
-                        @error('description')<div class="error" id="fout_description">{{ $message }}</div>@enderror
-                    </div>
-
-                    <div class="row">
-                        <div class="field">
-                            <label for="pages">Pagina's</label>
-                            <input class="veld" type="number" id="pages" name="pages" min="1" value="{{ old('pages', $defaults['pages']) }}" required {{ $fout('pages') }}>
-                            @error('pages')<div class="error" id="fout_pages">{{ $message }}</div>@enderror
-                        </div>
-                        <div class="field">
-                            <label for="quantity">Aantal exemplaren</label>
-                            <input class="veld" type="number" id="quantity" name="quantity" min="1" value="{{ old('quantity', $defaults['quantity']) }}" required {{ $fout('quantity') }}>
-                            @error('quantity')<div class="error" id="fout_quantity">{{ $message }}</div>@enderror
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="field">
-                            <label for="binding_type">Afwerking</label>
-                            <select class="veld" id="binding_type" name="binding_type">
-                                <option value="loose" @selected(old('binding_type', $defaults['binding_type']) === 'loose')>Losse pagina's</option>
-                                <option value="booklet" @selected(old('binding_type', $defaults['binding_type']) === 'booklet')>Geniet boekje</option>
-                            </select>
-                        </div>
-                        <div class="field">
-                            <label for="print_side">Bedrukking
-                                <span class="hint">Een boekje is altijd dubbelzijdig</span>
-                            </label>
-                            <select class="veld" id="print_side" name="print_side">
-                                <option value="double" @selected(old('print_side', $defaults['print_side']) === 'double')>Dubbelzijdig</option>
-                                <option value="single" @selected(old('print_side', $defaults['print_side']) === 'single')>Enkelzijdig</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="field">
-                            <label for="price_print">Prijs drukwerk, incl. btw
-                                <span class="hint">Alle exemplaren samen</span>
-                            </label>
-                            <div class="euro"><span>€</span><input class="veld" type="text" id="price_print" name="price_print" inputmode="decimal" placeholder="45,00" value="{{ old('price_print', $defaults['price_print']) }}" required {{ $fout('price_print') }}></div>
-                            @error('price_print')<div class="error" id="fout_price_print">{{ $message }}</div>@enderror
-                        </div>
-                        <div class="field">
-                            <label for="price_shipping">Verzendkosten, incl. btw
-                                <span class="hint">Vervalt als de klant kiest voor afhalen in Delft</span>
-                            </label>
-                            <div class="euro"><span>€</span><input class="veld" type="text" id="price_shipping" name="price_shipping" inputmode="decimal" value="{{ old('price_shipping', $defaults['price_shipping']) }}" required {{ $fout('price_shipping') }}></div>
-                            @error('price_shipping')<div class="error" id="fout_price_shipping">{{ $message }}</div>@enderror
-                        </div>
-                    </div>
-
-                    <div class="field">
-                        <label for="admin_message">Persoonlijk bericht aan de klant
-                            <span class="hint">Optioneel. Staat bovenaan de mail, bijvoorbeeld een tip over de opmaak.</span>
-                        </label>
-                        <textarea class="veld" id="admin_message" name="admin_message" rows="3" maxlength="2000" {{ $fout('admin_message') }}>{{ old('admin_message', $defaults['admin_message']) }}</textarea>
-                        @error('admin_message')<div class="error" id="fout_admin_message">{{ $message }}</div>@enderror
-                    </div>
-
-                    <p class="total-line">Totaal bij verzenden: <strong id="totalShipping">vul eerst een prijs in</strong><br>Bij afhalen: <strong id="totalPickup">vul eerst een prijs in</strong></p>
+                    @if($quote->isChecking())
+                        <input type="hidden" name="pdf_bekeken" value="1">
+                    @endif
+                    @include('admin.quotes.voorstelvelden')
 
                     <button type="submit" class="btn btn-definitief">
-                        <span>{{ $quote->isNew() ? 'Verstuur prijsvoorstel' : 'Verstuur aangepast voorstel' }} naar {{ $quote->customer_email }}</span>
+                        <span>{{ $quote->isChecking() ? 'PDF is goed, mail betaallink' : ($quote->isNew() ? 'Verstuur prijsvoorstel' : 'Verstuur aangepast voorstel') }} naar {{ $quote->customer_email }}</span>
                     </button>
-                    <p class="muted" style="margin-top: 8px;">De klant krijgt een mail met de prijs en een knop om te bestellen en te betalen. Het voorstel is {{ \App\Models\QuoteRequest::VALID_DAYS }} dagen geldig.</p>
+                    <p class="muted" style="margin-top: 8px;">{{ $quote->isAwaitingPdf() ? 'De klant krijgt een mail met de prijs en een knop om de PDF te uploaden.' : 'De klant krijgt een mail met de prijs en een knop om te bestellen en te betalen.' }} Het voorstel is {{ \App\Models\QuoteRequest::VALID_DAYS }} dagen geldig.</p>
                 </form>
             </section>
         @endunless
 
+        @if($quote->isChecking() && ! $quote->isArchived())
+            <section class="blok">
+                <h3>PDF is niet goed</h3>
+                <form method="POST" action="{{ route('admin.quotes.new-pdf', $quote) }}"
+                      onsubmit="return confirm('Een nieuwe PDF vragen? De geüploade PDF wordt verwijderd en de klant krijgt een mail met je uitleg.');">
+                    @csrf
+                    <div class="field">
+                        <label for="pdf_uitleg">Wat moet er anders?
+                            <span class="hint">Komt in de mail aan de klant. Bijvoorbeeld: de PDF heeft 20 pagina's in plaats van 24.</span>
+                        </label>
+                        <textarea class="veld" id="pdf_uitleg" name="pdf_uitleg" rows="3" maxlength="2000" required @error('pdf_uitleg') aria-invalid="true" aria-describedby="fout_pdf_uitleg" @enderror>{{ old('pdf_uitleg') }}</textarea>
+                        @error('pdf_uitleg')<div class="error" id="fout_pdf_uitleg">{{ $message }}</div>@enderror
+                    </div>
+                    <button type="submit" class="btn">Vraag een nieuwe PDF</button>
+                </form>
+            </section>
+        @endif
+
         @unless($quote->isNew() || $quote->isArchived())
             <section class="blok">
-                <h3>Betaallink van de klant</h3>
+                <h3>{{ $quote->isAwaitingPdf() ? 'Uploadlink van de klant' : ($quote->isChecking() ? 'Link van de klant' : 'Betaallink van de klant') }}</h3>
                 <p class="muted">Dezelfde link als in de mail. Handig als de klant de mail niet kan vinden.</p>
                 <div class="link-box">
                     <input class="veld" type="text" id="quoteUrl" value="{{ $quote->url() }}" aria-label="Betaallink" readonly>
@@ -208,58 +182,4 @@
     </div>
 </aside>
 
-<script>
-    (function () {
-        var paneel = document.getElementById('paneel');
-        // Bij foute invoer naar het eerste foute veld, anders naar de kop van het paneel
-        (paneel.querySelector('[aria-invalid]') || paneel.querySelector('h2')).focus();
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') { paneel.querySelector('.paneel-sluit').click(); }
-        });
-
-        var form = document.getElementById('proposalForm');
-        if (form) {
-            var cents = function (id) {
-                var v = (document.getElementById(id).value || '').replace(/[€\s]/g, '').replace(',', '.');
-                return /^\d+(\.\d{1,2})?$/.test(v) ? Math.round(parseFloat(v) * 100) : null;
-            };
-            var euro = function (c) {
-                return '€ ' + (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-            };
-            var leeg = 'vul eerst een prijs in';
-            var update = function () {
-                var print = cents('price_print'), ship = cents('price_shipping');
-                document.getElementById('totalShipping').textContent = print === null || ship === null ? leeg : euro(print + ship);
-                document.getElementById('totalPickup').textContent = print === null ? leeg : euro(print);
-            };
-            var binding = document.getElementById('binding_type'), side = document.getElementById('print_side');
-            var syncSide = function () {
-                if (binding.value === 'booklet') { side.value = 'double'; side.disabled = true; } else { side.disabled = false; }
-            };
-            ['price_print', 'price_shipping'].forEach(function (id) { document.getElementById(id).addEventListener('input', update); });
-            binding.addEventListener('change', syncSide);
-
-            // Wie met een half ingevuld voorstel weggaat, krijgt eerst een vraag van de browser
-            var gewijzigd = false;
-            form.addEventListener('input', function () { gewijzigd = true; });
-            window.addEventListener('beforeunload', function (e) { if (gewijzigd) { e.preventDefault(); } });
-
-            // Een uitgeschakeld veld gaat niet mee; de server zet een boekje toch op dubbelzijdig
-            form.addEventListener('submit', function () { side.disabled = false; gewijzigd = false; });
-            update();
-            syncSide();
-        }
-
-        var copy = document.getElementById('copyUrl');
-        if (copy) {
-            copy.addEventListener('click', function () {
-                var input = document.getElementById('quoteUrl');
-                input.select();
-                (navigator.clipboard ? navigator.clipboard.writeText(input.value) : Promise.reject()).then(
-                    function () { copy.textContent = 'Gekopieerd'; },
-                    function () { document.execCommand('copy'); copy.textContent = 'Gekopieerd'; }
-                );
-            });
-        }
-    })();
-</script>
+@include('admin.quotes.paneel-script')

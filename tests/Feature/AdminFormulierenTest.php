@@ -276,7 +276,8 @@ XSD;
         @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
         $xpath = new DOMXPath($dom);
         // Staat er een aanvraag in het paneel, dan telt de lijst ernaast niet mee
-        $buitenKop = 'not(ancestor-or-self::header) and not(contains(@class, "paneel-sluit")) and not(@class="merk")'.($xpath->query('//aside')->length ? ' and ancestor::aside' : '');
+        // De knop Nieuwe aanvraag is er later bij gekomen (telefonische aanvragen)
+        $buitenKop = 'not(contains(@class, "nieuwe-aanvraag")) and not(ancestor-or-self::header) and not(contains(@class, "paneel-sluit")) and not(@class="merk")'.($xpath->query('//aside')->length ? ' and ancestor::aside' : '');
         $tekst = fn (DOMElement $e) => trim(preg_replace('/\s+/u', ' ', preg_replace('/[\x{1F7E0}\x{1F7E2}\x{1F534}]/u', '', $e->textContent)));
         $adres = fn (string $url) => preg_replace(['#^https?://localhost#', '#/maatwerk/[A-Za-z0-9]+#', '#MW-\d{6}-[A-Z0-9]{4}#'], ['', '/maatwerk/CODE', 'MW-NUMMER'], $url);
         $kenmerken = function (DOMElement $e, array $namen) use ($adres) {

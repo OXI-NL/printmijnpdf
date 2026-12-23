@@ -30,7 +30,7 @@
                                     </td>
                                 </tr>
                             </table>
-                            <p style="color: rgba(255,255,255,0.9); font-size: 14px; margin: 15px 0 0; font-weight: 400;">Je prijsvoorstel staat klaar</p>
+                            <p style="color: rgba(255,255,255,0.9); font-size: 14px; margin: 15px 0 0; font-weight: 400;">{{ match ($soort) { 'pdf_goedgekeurd' => 'Je PDF is goedgekeurd', 'nieuwe_pdf' => 'We hebben een nieuwe PDF nodig', default => 'Je prijsvoorstel staat klaar' } }}</p>
                         </td>
                     </tr>
 
@@ -41,8 +41,19 @@
                                 Hallo {{ $quote->customer_name }},
                             </p>
                             <p style="color: #475569; font-size: 15px; margin: 0 0 20px; line-height: 1.6;">
-                                We hebben je bestand bekeken. Hieronder staat wat we voor je kunnen maken en wat het kost.
-                                Klopt het? Dan bestel en betaal je met één klik.
+                                @if($soort === 'nieuwe_pdf')
+                                    We hebben je PDF bekeken, maar zo kunnen we hem nog niet goed drukken. Hieronder lees je wat er anders moet.
+                                    Daarna kun je de aangepaste PDF uploaden. Je hebt nog niets betaald.
+                                @elseif($quote->isAwaitingPdf())
+                                    Bedankt voor het telefoongesprek. Hieronder staat wat we voor je kunnen maken en wat het kost.
+                                    Ga je akkoord? Upload dan je PDF. Je betaalt pas als wij je PDF hebben goedgekeurd.
+                                @elseif($soort === 'pdf_goedgekeurd')
+                                    Goed nieuws: we hebben je PDF gecontroleerd en kunnen ermee aan de slag. Hieronder staat nog een keer wat we voor je maken en wat het kost.
+                                    Klopt het? Dan bestel en betaal je met de knop hieronder. Na je betaling beginnen we met drukken.
+                                @else
+                                    We hebben je bestand bekeken. Hieronder staat wat we voor je kunnen maken en wat het kost.
+                                    Klopt het? Dan bestel en betaal je met één klik.
+                                @endif
                             </p>
 
                             @if($quote->admin_message)
@@ -65,10 +76,12 @@
                                 <tr>
                                     <td style="padding: 6px 20px 18px;">
                                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                                            @if($quote->pdf_original_name !== '')
                                             <tr>
                                                 <td style="padding: 6px 0; color: #64748b; font-size: 13px;">Bestand</td>
                                                 <td style="padding: 6px 0; color: #1e293b; font-size: 13px; font-weight: 500; text-align: right;">{{ \Illuminate\Support\Str::limit($quote->pdf_original_name, 34) }}</td>
                                             </tr>
+                                            @endif
                                             <tr>
                                                 <td style="padding: 6px 0; color: #64748b; font-size: 13px;">Pagina's</td>
                                                 <td style="padding: 6px 0; color: #1e293b; font-size: 13px; font-weight: 500; text-align: right;">{{ $quote->quoted_pages }}</td>
@@ -112,12 +125,29 @@
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                                 <tr>
                                     <td align="center" style="padding: 4px 0 12px;">
-                                        <a href="{{ $quote->url() }}" style="display: inline-block; background: #e63946; color: white; padding: 15px 34px; border-radius: 10px; font-size: 16px; font-weight: 600; text-decoration: none;">Bekijk en betaal</a>
+                                        <a href="{{ $quote->url() }}" style="display: inline-block; background: #e63946; color: white; padding: 15px 34px; border-radius: 10px; font-size: 16px; font-weight: 600; text-decoration: none;">{{ $quote->isAwaitingPdf() ? 'Upload je PDF' : 'Bekijk en betaal' }}</a>
                                     </td>
                                 </tr>
                                 <tr>
                                     <td align="center" style="color: #64748b; font-size: 13px; line-height: 1.6;">
-                                        Je kiest daar verzenden of afhalen en betaalt met iDEAL.<br>
+                                        @if($quote->isAwaitingPdf())
+                                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 8px 0 16px;">
+                                                <tr><td colspan="2" style="padding-bottom: 6px; color: #1a1a2e; font-size: 15px; font-weight: 700; text-align: left;">Zo gaat het verder</td></tr>
+                                                @foreach([
+                                                    'Je uploadt je PDF via de knop hierboven.',
+                                                    'Wij controleren je PDF, meestal binnen 1 werkdag.',
+                                                    'Is alles in orde? Dan krijg je een mail om te betalen met iDEAL. Je kiest dan ook verzenden of afhalen.',
+                                                    'Zodra je betaling binnen is, gaan we drukken.',
+                                                ] as $stap)
+                                                    <tr>
+                                                        <td width="24" valign="top" style="padding: 4px 0; color: #e63946; font-size: 14px; font-weight: 700; text-align: left;">{{ $loop->iteration }}.</td>
+                                                        <td style="padding: 4px 0; color: #475569; font-size: 14px; line-height: 1.5; text-align: left;">{{ $stap }}</td>
+                                                    </tr>
+                                                @endforeach
+                                            </table>
+                                        @else
+                                            Je kiest daar verzenden of afhalen en betaalt met iDEAL.<br>
+                                        @endif
                                         Dit voorstel is geldig tot en met {{ \App\Models\QuoteRequest::dutchDate($quote->expires_at) }}.
                                     </td>
                                 </tr>
@@ -151,7 +181,7 @@
                 </table>
 
                 <p style="color: #94a3b8; font-size: 11px; margin: 25px 0 0; text-align: center;">
-                    Je ontvangt deze e-mail omdat je een aanvraag hebt gedaan op PrintMijnPDF.nl ({{ $quote->reference }})
+                    Je ontvangt deze e-mail omdat je een aanvraag hebt gedaan {{ $quote->isAwaitingPdf() ? 'bij' : 'op' }} PrintMijnPDF.nl ({{ $quote->reference }})
                 </p>
             </td>
         </tr>

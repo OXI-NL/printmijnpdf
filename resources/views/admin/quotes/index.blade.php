@@ -14,6 +14,7 @@
     @include('admin.partials.stijl')
     <style>
         .onderkop { margin: -14px 0 14px; color: var(--grijs); }
+        .nieuwe-aanvraag { float: right; margin: -30px 0 14px 14px; }
         .aanvragen { min-width: 900px; }
         .aanvragen td small { display: block; color: var(--grijs); font-size: 13px; }
         .aanvragen .klant { max-width: 260px; overflow-wrap: anywhere; }
@@ -41,6 +42,9 @@
         .link-box .veld { flex: 1 1 100%; font-size: 14px; }
         .pogingen th, .pogingen td { padding-left: 0; padding-right: 8px; font-size: 13px; }
 
+        @media (max-width: 700px) {
+            .nieuwe-aanvraag { float: none; display: flex; margin: 0 0 24px; }
+        }
         @media (max-width: 900px) {
             .aanvragen, .aanvragen tbody { display: block; min-width: 0; }
             .aanvragen thead { display: none; }
@@ -68,6 +72,9 @@
             @endif
         @endunless
 
+        @unless($archief)
+            <a class="btn btn-primary nieuwe-aanvraag" href="{{ route('admin.quotes.create') }}">Nieuwe aanvraag</a>
+        @endunless
         <p class="onderkop">
             @if($archief)
                 <strong>Archief</strong> · <a href="{{ route('admin.quotes') }}">← Terug naar de aanvragen</a>
@@ -104,16 +111,17 @@
                     <tbody>
                         @foreach($quotes as $rij)
                             @php
-                                $badge = $rij->isPaid() ? 'paid' : ($rij->isNew() ? 'new' : ($rij->isExpired() ? 'expired' : 'quoted'));
+                                $badge = $rij->isPaid() ? 'paid' : ($rij->isNew() || $rij->isChecking() ? 'new' : ($rij->isExpired() ? 'expired' : 'quoted'));
                                 $invullen = $rij->isNew() && ! $rij->isArchived();
+                                $controleren = $rij->isChecking() && ! $rij->isArchived();
                             @endphp
                             <tr @class(['gekozen' => $rij->is($quote)])>
                                 <td>{{ $rij->created_at->format('d-m-Y H:i') }}<small>{{ $rij->reference }}</small></td>
                                 <td class="klant"><strong>{{ $rij->customer_name }}</strong><small>{{ $rij->customer_email }}</small></td>
                                 <td class="bestand">
-                                    {{ \Illuminate\Support\Str::limit($rij->pdf_original_name, 40) }}
+                                    {{ $rij->pdf_original_name !== '' ? \Illuminate\Support\Str::limit($rij->pdf_original_name, 40) : 'Nog geen PDF' }}
                                     <small>
-                                        {{ $rij->page_count ? $rij->page_count . ' pag.' : 'pagina\'s onbekend' }}
+                                        {{ $rij->isAwaitingPdf() ? $rij->description : ($rij->page_count ? $rij->page_count . ' pag.' : 'pagina\'s onbekend') }}
                                         @if($rij->detected_size_label) · {{ $rij->detected_size_label }}@endif
                                         @if($rij->requested_quantity) · {{ $rij->requested_quantity }}×@endif
                                     </small>
@@ -124,7 +132,7 @@
                                 </td>
                                 <td class="prijs">@if($rij->price_print !== null){{ \App\Models\QuoteRequest::euro($rij->total()) }}@endif</td>
                                 <td class="actie">
-                                    <a class="btn {{ $invullen ? 'btn-primary' : '' }} btn-small" href="{{ route('admin.quotes.show', [$rij] + $bladzijde) }}" @if($rij->is($quote)) aria-current="page" @endif>{{ $invullen ? 'Prijs invullen' : 'Openen' }}</a>
+                                    <a class="btn {{ $invullen || $controleren ? 'btn-primary' : '' }} btn-small" href="{{ route('admin.quotes.show', [$rij] + $bladzijde) }}" @if($rij->is($quote)) aria-current="page" @endif>{{ $invullen ? 'Prijs invullen' : ($controleren ? 'PDF controleren' : 'Openen') }}</a>
                                 </td>
                             </tr>
                         @endforeach
@@ -139,6 +147,8 @@
 
     @if($quote)
         @include('admin.quotes.paneel')
+    @elseif($nieuw ?? false)
+        @include('admin.quotes.nieuw')
     @endif
 
     <script>

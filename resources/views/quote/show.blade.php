@@ -73,6 +73,17 @@
         .status-icon.ok { background: linear-gradient(135deg, #40c057 0%, #2f9e44 100%); }
         .status-icon.wait { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
         .center { text-align: center; }
+        .stappen { list-style: none; counter-reset: stap; }
+        .stappen li { position: relative; counter-increment: stap; padding: 0 0 1rem 44px; }
+        .stappen li:last-child { padding-bottom: 0; }
+        .stappen li::before { content: counter(stap); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: #e9ecef; color: #495057; font-weight: 700; font-size: 14px; line-height: 30px; text-align: center; }
+        .stappen .nu::before { background: #e63946; color: white; }
+        .stappen .klaar::before { content: '✓'; background: #2f9e44; color: white; }
+        .stappen strong, .stappen span { display: block; }
+        .stappen span { color: #6c757d; font-size: 14px; }
+        .bestandsnaam { overflow-wrap: anywhere; }
+        input[type=file] { width: 100%; padding: 14px 12px; border: 2px dashed #ced4da; border-radius: 12px; background: #f8f9fa; font-family: inherit; font-size: 15px; }
+        .hint-regel { margin-top: 6px; color: #6c757d; font-size: 13px; }
         .contact { margin-top: 1rem; font-size: 15px; }
         .btn-link { display: inline-block; margin-top: 1.25rem; background: #e63946; color: white; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: 600; }
         .footer { text-align: center; margin-top: 1.5rem; font-size: 13px; color: #adb5bd; }
@@ -121,6 +132,22 @@
                 <p class="subtitle">Je prijsvoorstel is nog niet klaar. Je krijgt het per e-mail zodra het er is, meestal binnen 1 werkdag.</p>
                 <p class="contact">Vragen? Bel <a href="tel:0152192525">015-219 2525</a> of mail <a href="mailto:info@printmijnpdf.nl">info@printmijnpdf.nl</a>.</p>
             </div>
+        @elseif($quote->isChecking())
+            @php($stap = 2)
+            <div class="card">
+                <div class="status-icon ok">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </div>
+                <h1 class="center">Je PDF is ontvangen</h1>
+                <p class="subtitle center">Dank je wel, {{ $quote->customer_name }}. We controleren nu <strong class="bestandsnaam">{{ $quote->pdf_original_name }}</strong>. Je hebt nog niets betaald.</p>
+                <ol class="stappen">
+                    <li @class(['nu' => $stap === 1, 'klaar' => $stap > 1])><strong>Je uploadt je PDF</strong><span>{{ $stap > 1 ? 'Gelukt, we hebben hem ontvangen.' : 'Dat doe je hieronder.' }}</span></li>
+                    <li @class(['nu' => $stap === 2])><strong>Wij controleren je PDF</strong><span>Meestal binnen 1 werkdag. Je hoeft zelf niets te doen.</span></li>
+                    <li><strong>Je krijgt een mail en betaalt</strong><span>Pas als je PDF goed is, betaal je met iDEAL. Je kiest dan ook verzenden of afhalen in Delft.</span></li>
+                    <li><strong>Wij gaan drukken</strong><span>Zodra je betaling binnen is.</span></li>
+                </ol>
+                <p class="contact">Verkeerd bestand geüpload of een vraag? Bel <a href="tel:0152192525">015-219 2525</a> of mail <a href="mailto:info@printmijnpdf.nl?subject={{ rawurlencode('Aanvraag ' . $quote->reference) }}">info@printmijnpdf.nl</a>.</p>
+            </div>
         @elseif($quote->isExpired())
             <div class="card center">
                 <div class="status-icon wait">
@@ -130,6 +157,78 @@
                 <p class="subtitle">Het prijsvoorstel {{ $quote->reference }} was geldig tot en met {{ \App\Models\QuoteRequest::dutchDate($quote->expires_at) }}. Wil je het toch laten maken? Laat het ons weten, dan sturen we je een nieuw voorstel.</p>
                 <p class="contact">Bel <a href="tel:0152192525">015-219 2525</a> of mail <a href="mailto:info@printmijnpdf.nl?subject={{ rawurlencode('Prijsvoorstel ' . $quote->reference) }}">info@printmijnpdf.nl</a>.</p>
             </div>
+        @elseif($quote->isAwaitingPdf())
+            @php($stap = 1)
+            <div class="card">
+                <h1>Je prijsvoorstel</h1>
+                <p class="subtitle">Hallo {{ $quote->customer_name }}, dit kunnen we voor je maken. Ga je akkoord? Upload dan je PDF.</p>
+
+                @if($quote->admin_message)
+                    <div class="message">{{ $quote->admin_message }}</div>
+                @endif
+
+                <div class="summary">
+                    <div class="summary-title">{{ $quote->description }}</div>
+                    <div class="row"><span class="label">Pagina's</span><span class="value">{{ $quote->quoted_pages }}</span></div>
+                    <div class="row"><span class="label">Afwerking</span><span class="value">{{ $quote->finishing_label }}</span></div>
+                    <div class="row"><span class="label">Aantal</span><span class="value">{{ $quote->quantity }} {{ $quote->quantity === 1 ? 'exemplaar' : 'exemplaren' }}</span></div>
+                    <div class="row"><span class="label">Drukwerk incl. btw</span><span class="value">{{ $euro($quote->price_print) }}</span></div>
+                    <div class="row"><span class="label">Verzenden</span><span class="value">{{ $quote->price_shipping > 0 ? $euro($quote->price_shipping) : 'gratis' }}</span></div>
+                    <div class="row"><span class="label">Of afhalen in Delft</span><span class="value">gratis</span></div>
+                    <div class="row"><span class="label">Totaal met verzenden</span><span class="value"><strong>{{ $euro($quote->total('shipping')) }}</strong></span></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Zo gaat het verder</h2>
+                <ol class="stappen">
+                    <li @class(['nu' => $stap === 1, 'klaar' => $stap > 1])><strong>Je uploadt je PDF</strong><span>{{ $stap > 1 ? 'Gelukt, we hebben hem ontvangen.' : 'Dat doe je hieronder.' }}</span></li>
+                    <li @class(['nu' => $stap === 2])><strong>Wij controleren je PDF</strong><span>Meestal binnen 1 werkdag. Je hoeft zelf niets te doen.</span></li>
+                    <li><strong>Je krijgt een mail en betaalt</strong><span>Pas als je PDF goed is, betaal je met iDEAL. Je kiest dan ook verzenden of afhalen in Delft.</span></li>
+                    <li><strong>Wij gaan drukken</strong><span>Zodra je betaling binnen is.</span></li>
+                </ol>
+            </div>
+
+            <form class="card" method="POST" action="{{ route('quote.upload', $quote->token) }}" enctype="multipart/form-data" id="uploadForm">
+                @csrf
+                <h2>Upload je PDF</h2>
+                @if(session('error'))
+                    <div class="alert" role="alert">{{ session('error') }}</div>
+                @endif
+                <div class="field">
+                    <label class="field-label" for="pdf">Kies je PDF-bestand</label>
+                    <input type="file" id="pdf" name="pdf" accept="application/pdf,.pdf" aria-describedby="pdfHint pdfError" @error('pdf') aria-invalid="true" @enderror required>
+                    <p class="hint-regel" id="pdfHint">Alleen PDF, maximaal 100 MB. Zet alles in één bestand, met de pagina's in de goede volgorde.</p>
+                    <div class="error" id="pdfError" role="alert">@error('pdf'){{ $message }}@enderror</div>
+                </div>
+                <button type="submit" class="pay-btn" id="uploadBtn">PDF uploaden</button>
+                <p class="small">Je betaalt nu nog niets. Dit voorstel is geldig tot en met {{ \App\Models\QuoteRequest::dutchDate($quote->expires_at) }}.</p>
+            </form>
+
+            <p class="footer">Vragen over dit voorstel ({{ $quote->reference }})? Bel <a href="tel:0152192525" style="color: inherit;">015-219 2525</a> of mail info@printmijnpdf.nl.</p>
+
+            <script>
+                (function () {
+                    var veld = document.getElementById('pdf'), fout = document.getElementById('pdfError'), knop = document.getElementById('uploadBtn');
+                    var controleer = function () {
+                        var bestand = veld.files[0];
+                        fout.textContent = !bestand ? ''
+                            : !/\.pdf$/i.test(bestand.name) ? 'Dit is geen PDF. Sla je bestand eerst op als PDF.'
+                            : bestand.size > 100 * 1024 * 1024 ? 'Het bestand is te groot (max 100 MB).' : '';
+                        return fout.textContent === '';
+                    };
+                    veld.addEventListener('change', controleer);
+                    document.getElementById('uploadForm').addEventListener('submit', function (e) {
+                        if (!controleer()) { e.preventDefault(); veld.focus(); return; }
+                        knop.disabled = true;
+                        knop.textContent = 'Uploaden, even geduld...';
+                    });
+                    window.addEventListener('pageshow', function () {
+                        knop.disabled = false;
+                        knop.textContent = 'PDF uploaden';
+                    });
+                })();
+            </script>
         @else
             <div class="card">
                 <h1>Je prijsvoorstel</h1>

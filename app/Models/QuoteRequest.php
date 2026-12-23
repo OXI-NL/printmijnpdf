@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\PdfFormatValidator;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -13,6 +14,10 @@ use Illuminate\Support\Str;
 class QuoteRequest extends Model
 {
     public const STATUS_NEW = 'new';
+    /** Telefonische aanvraag: het voorstel is verstuurd, de klant moet de PDF nog uploaden */
+    public const STATUS_AWAITING_PDF = 'awaiting_pdf';
+    /** De klant heeft de PDF geüpload; betalen kan pas als de admin hem heeft vrijgegeven */
+    public const STATUS_CHECKING = 'checking';
     public const STATUS_QUOTED = 'quoted';
     public const STATUS_PAID = 'paid';
 
@@ -88,6 +93,28 @@ class QuoteRequest extends Model
         return $this->status === self::STATUS_NEW;
     }
 
+    public function isAwaitingPdf(): bool
+    {
+        return $this->status === self::STATUS_AWAITING_PDF;
+    }
+
+    public function isChecking(): bool
+    {
+        return $this->status === self::STATUS_CHECKING;
+    }
+
+    /** De klant kan nu een PDF uploaden */
+    public function canUpload(): bool
+    {
+        return $this->isAwaitingPdf() && ! $this->isExpired() && ! $this->isArchived();
+    }
+
+    /** Een telefonische aanvraag begint zonder PDF; pdf_path is dan leeg */
+    public function hasPdf(): bool
+    {
+        return filled($this->pdf_path) && Storage::disk('local')->exists($this->pdf_path);
+    }
+
     public function isArchived(): bool
     {
         return $this->archived_at !== null;
@@ -100,7 +127,8 @@ class QuoteRequest extends Model
 
     public function isExpired(): bool
     {
-        return $this->expires_at !== null && $this->expires_at->isPast();
+        // Wie op tijd een PDF uploadde, hoeft niet te vrezen dat onze controle te lang duurt
+        return ! $this->isChecking() && $this->expires_at !== null && $this->expires_at->isPast();
     }
 
     /** De klant kan nu betalen: er is een voorstel, het is nog geldig en nog niet betaald */
@@ -113,6 +141,12 @@ class QuoteRequest extends Model
     public function scopeNotArchived($query)
     {
         return $query->whereNull('archived_at');
+    }
+
+    /** Aanvragen waar de admin iets mee moet: een prijs invullen of een PDF controleren */
+    public function scopeToDo($query)
+    {
+        return $query->notArchived()->whereIn('status', [self::STATUS_NEW, self::STATUS_CHECKING]);
     }
 
     public function url(): string
@@ -169,12 +203,14 @@ class QuoteRequest extends Model
             return 'Gearchiveerd';
         }
 
-        if ($this->status === self::STATUS_QUOTED && $this->isExpired()) {
+        if (in_array($this->status, [self::STATUS_QUOTED, self::STATUS_AWAITING_PDF], true) && $this->isExpired()) {
             return 'Voorstel verlopen';
         }
 
         return match ($this->status) {
             self::STATUS_NEW => 'Nieuw',
+            self::STATUS_AWAITING_PDF => 'Wacht op PDF',
+            self::STATUS_CHECKING => 'PDF controleren',
             self::STATUS_QUOTED => 'Voorstel verstuurd',
             self::STATUS_PAID => 'Betaald',
             default => $this->status,

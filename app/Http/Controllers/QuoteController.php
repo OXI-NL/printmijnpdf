@@ -2,12 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\QuotePdfReceived;
 use App\Models\Order;
 use App\Models\QuoteRequest;
 use App\Rules\SafeEmail;
+use App\Services\PdfFormatValidator;
+use App\Services\PdfPageCounter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Mollie\Laravel\Facades\Mollie;
 
 /**
@@ -131,6 +136,76 @@ class QuoteController extends Controller
 
             return back()->withInput()->with('error', 'De betaling kon niet worden gestart. Probeer het opnieuw, of neem contact met ons op.');
         }
+    }
+
+    /**
+     * Upload bij een telefonische aanvraag. Betalen kan daarna nog niet: eerst
+     * bekijkt de admin de PDF, dan krijgt de klant een mail met de betaallink.
+     */
+    public function upload(Request $request, string $token)
+    {
+        $quote = $this->find($token);
+
+        if (! $quote->canUpload()) {
+            return redirect()->route('quote.show', $token);
+        }
+
+        $validator = Validator::make($request->all(), ['pdf' => 'required|file|mimes:pdf|max:102400'], [
+            'pdf.required' => 'Kies eerst je PDF-bestand.',
+            'pdf.file' => 'Het uploaden is niet gelukt. Probeer het opnieuw.',
+            'pdf.uploaded' => 'Het uploaden is niet gelukt. Het bestand mag maximaal 100 MB zijn.',
+            'pdf.mimes' => 'Dit is geen PDF. Sla je bestand eerst op als PDF.',
+            'pdf.max' => 'Het bestand is te groot (max 100 MB).',
+        ]);
+        if ($validator->fails()) {
+            return redirect()->route('quote.show', $token)->withErrors($validator);
+        }
+
+        $pdf = $request->file('pdf');
+        $path = $pdf->storeAs('pdfs/custom-format', 'custom_' . time() . '_' . uniqid() . '.pdf', 'local');
+        if ($path === false) {
+            Log::error("PDF bij aanvraag {$quote->reference} niet opgeslagen");
+
+            return redirect()->route('quote.show', $token)->with('error', 'Het uploaden is niet gelukt. Probeer het opnieuw, of neem contact met ons op.');
+        }
+
+        $fullPath = Storage::disk('local')->path($path);
+        try {
+            $pageCount = (new PdfPageCounter())->count($fullPath);
+        } catch (\Throwable) {
+            $pageCount = null;
+        }
+        $format = (new PdfFormatValidator())->validate($fullPath);
+
+        // Twee keer tegelijk geklikt: alleen de eerste upload telt
+        $opgeslagen = QuoteRequest::whereKey($quote->id)
+            ->where('status', QuoteRequest::STATUS_AWAITING_PDF)
+            ->whereNull('archived_at')
+            ->update([
+                'status' => QuoteRequest::STATUS_CHECKING,
+                'pdf_original_name' => mb_substr($pdf->getClientOriginalName(), 0, 255),
+                'pdf_path' => $path,
+                'page_count' => $pageCount > 0 ? $pageCount : null,
+                'detected_width_mm' => $format['detected_width_mm'],
+                'detected_height_mm' => $format['detected_height_mm'],
+            ]);
+        if ($opgeslagen === 0) {
+            Storage::disk('local')->delete($path);
+
+            return redirect()->route('quote.show', $token);
+        }
+        $quote->refresh();
+
+        // De PDF is binnen; een mail die niet lukt mag de klant geen foutmelding geven
+        foreach ([['info@printmijnpdf.nl', false], [$quote->customer_email, true]] as [$adres, $klant]) {
+            try {
+                Mail::to($adres)->send(new QuotePdfReceived($quote, isCustomerCopy: $klant));
+            } catch (\Throwable $e) {
+                Log::error("Mail over ontvangen PDF {$quote->reference} niet verstuurd: " . $e->getMessage());
+            }
+        }
+
+        return redirect()->route('quote.show', $token);
     }
 
     private function find(string $token): QuoteRequest

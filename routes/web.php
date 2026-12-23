@@ -99,6 +99,9 @@ Route::get('/maatwerk/{token}', [QuoteController::class, 'show'])->name('quote.s
 Route::post('/maatwerk/{token}', [QuoteController::class, 'pay'])
     ->middleware('throttle:10,1')
     ->name('quote.pay');
+Route::post('/maatwerk/{token}/pdf', [QuoteController::class, 'upload'])
+    ->middleware('throttle:10,1')
+    ->name('quote.upload');
 
 // Admin login routes
 Route::get('/admin/login', [AuthController::class, 'showLogin'])->name('admin.login');
@@ -154,9 +157,13 @@ Route::prefix('admin')->middleware(\App\Http\Middleware\AdminAuth::class)->group
     });
     // Aanvragen afwijkend formaat: prijs invullen en prijsvoorstel mailen
     Route::get('/aanvragen', [AdminQuoteController::class, 'index'])->name('admin.quotes');
+    // Telefonische aanvraag; moet vóór {quote} staan
+    Route::get('/aanvragen/nieuw', [AdminQuoteController::class, 'create'])->name('admin.quotes.create');
+    Route::post('/aanvragen', [AdminQuoteController::class, 'store'])->name('admin.quotes.store');
     Route::get('/aanvragen/{quote}', [AdminQuoteController::class, 'show'])->name('admin.quotes.show');
     Route::get('/aanvragen/{quote}/pdf', [AdminQuoteController::class, 'pdf'])->name('admin.quotes.pdf');
     Route::post('/aanvragen/{quote}/voorstel', [AdminQuoteController::class, 'propose'])->name('admin.quotes.propose');
+    Route::post('/aanvragen/{quote}/nieuwe-pdf', [AdminQuoteController::class, 'requestNewPdf'])->name('admin.quotes.new-pdf');
     Route::post('/aanvragen/{quote}/archiveer', [AdminQuoteController::class, 'archive'])->name('admin.quotes.archive');
     Route::post('/aanvragen/{quote}/herstel', [AdminQuoteController::class, 'unarchive'])->name('admin.quotes.unarchive');
 
