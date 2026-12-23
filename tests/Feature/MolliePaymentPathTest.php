@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Http;
+use Mollie\Api\Types\PaymentStatus;
 use Mollie\Laravel\Facades\Mollie;
 use Tests\TestCase;
 
@@ -54,7 +55,8 @@ class MolliePaymentPathTest extends TestCase
         ]);
 
         $this->assertSame('tr_TestPayment01', $payment->id);
-        $this->assertSame('open', $payment->status);
+        // Sinds mollie-api-php v4 is status een enum, geen string meer
+        $this->assertSame(PaymentStatus::Open, $payment->status);
         $this->assertSame(
             'https://www.mollie.com/checkout/select-method/testpayment',
             $payment->getCheckoutUrl(),
@@ -96,7 +98,7 @@ class MolliePaymentPathTest extends TestCase
 
         $payment = Mollie::api()->payments->get('tr_TestPayment01');
 
-        $this->assertSame('paid', $payment->status);
+        $this->assertSame(PaymentStatus::Paid, $payment->status);
         $this->assertTrue($payment->isPaid(), 'isPaid() bepaalt in de webhook of een order op paid gaat');
         $this->assertSame(42, $payment->metadata->order_id);
     }

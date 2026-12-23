@@ -298,8 +298,17 @@ class OrderController extends Controller
                 'redirect_url' => $payment->getCheckoutUrl(),
             ]);
 
-        } catch (\Mollie\Api\Exceptions\ApiException $e) {
+        } catch (\Mollie\Api\Exceptions\MollieException $e) {
+            // MollieException is de wortel van alles wat de SDK gooit. Vóór
+            // mollie-api-php v4 was ApiException die wortel; sindsdien valt
+            // alles wat de SDK als netwerkfout ziet erbuiten
+            // (RequestTimeoutException, en daarmee ook een storing bij Mollie).
+            // Met alleen ApiException kwam zo'n fout in het vangnet onderaan
+            // terecht: de klant kreeg dan nog steeds een nette melding, maar de
+            // algemene ("Er ging iets mis"), en in het log stond "Order
+            // creation failed" zonder dat Mollie als oorzaak bleek.
             Log::error('Mollie API error: ' . $e->getMessage(), [
+                'class' => get_class($e),
                 'code' => $e->getCode(),
                 'field' => method_exists($e, 'getField') ? $e->getField() : null,
             ]);

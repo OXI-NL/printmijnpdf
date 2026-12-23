@@ -27,7 +27,7 @@ class CreditNoteService
         $created = [];
         foreach ($payment->refunds() as $refund) {
             // queued kan Mollie nog annuleren; failed/canceled is nooit teruggestort
-            if (!in_array($refund->status, ['pending', 'processing', 'refunded'], true)) {
+            if (!in_array(self::refundStatus($refund), ['pending', 'processing', 'refunded'], true)) {
                 continue;
             }
             if (CreditNote::where('mollie_refund_id', $refund->id)->exists()) {
@@ -38,6 +38,22 @@ class CreditNoteService
         }
 
         return $created;
+    }
+
+    /**
+     * De status van een terugbetaling als string.
+     *
+     * Sinds mollie-api-php v4 is `$refund->status` een RefundStatus-enum zodra
+     * de SDK de waarde herkent, en alleen bij een onbekende waarde nog een ruwe
+     * string. Een strikte vergelijking met strings matchte daardoor nooit meer,
+     * waardoor een terugbetaling geen creditnota opleverde en de omzetcijfers
+     * stil te hoog bleven. Deze functie vangt beide vormen op.
+     */
+    private static function refundStatus(object $refund): ?string
+    {
+        $status = $refund->status ?? null;
+
+        return $status instanceof \BackedEnum ? (string) $status->value : $status;
     }
 
     private static function create(Order $order, object $refund): CreditNote
