@@ -97,6 +97,8 @@
             color: #e63946;
             font-family: monospace;
             font-size: 13px;
+            display: inline-block;
+            line-height: 1.35;
         }
         .customer-name { font-weight: 500; }
         .customer-email { font-size: 13px; color: #6c757d; }
@@ -439,7 +441,7 @@
                                     <input type="checkbox" form="bulkForm" name="order_numbers[]" value="{{ $order->order_number }}" class="order-checkbox" onchange="updateBulkBar()">
                                 </td>
                                 <td>
-                                    <span class="order-number">{{ $order->order_number }}</span>
+                                    <span class="order-number" title="{{ $order->order_number }}">{!! collect(explode('-', $order->order_number))->map(fn ($part) => e($part))->join('<br>') !!}</span>
                                 </td>
                                 <td class="customer">
                                     <div class="customer-name">{{ $order->customer_name }}</div>
