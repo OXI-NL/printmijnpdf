@@ -1,23 +1,38 @@
-{{-- Kop en menu van elke adminpagina: $titel en $actief (orders, quotes, finance of backup) --}}
+{{-- Kop en menu van elke adminpagina: $actief (orders, quotes, finance of backup) en eventueel $titel, dan staat de paginatitel eronder --}}
+@php
+    // Teller in het menu; telt wat je na klikken bovenaan ziet staan. Vóór de migratie bestaat de tabel nog niet
+    try {
+        $nieuweAanvragen = \App\Models\QuoteRequest::notArchived()->where('status', \App\Models\QuoteRequest::STATUS_NEW)->count();
+    } catch (\Illuminate\Database\QueryException) {
+        $nieuweAanvragen = 0;
+    }
+@endphp
     <header class="top">
         <div class="top-in">
-            <div class="top-rij">
-                <div class="merk"><img src="/PMP_beeldmerk_wit.png" alt="" height="34">PrintMijnPDF</div>
+            <a class="merk" href="{{ route('admin.orders') }}"><img src="/PMP_beeldmerk.png" alt="" width="34" height="40"><span>Print<span>Mijn</span>PDF</span></a>
+            <nav class="top-nav" aria-label="Admin">
+                @foreach([
+                    'orders' => ['Bestellingen', 'admin.orders'],
+                    'quotes' => ['Aanvragen', 'admin.quotes'],
+                    ...(session('admin_role') === 'owner' ? ['finance' => ['Financieel', 'admin.finance']] : []),
+                    'backup' => ['Back-up', 'admin.backup'],
+                ] as $deel => [$naam, $route])
+                    <a href="{{ route($route) }}" @class(['actief' => $actief === $deel]) @if($actief === $deel) aria-current="page" @endif>{{ $naam }}@if($deel === 'quotes' && $nieuweAanvragen > 0) <span class="quote-count">{{ $nieuweAanvragen }}</span>@endif</a>
+                @endforeach
+            </nav>
+            <div class="top-rest">
                 <span class="user-info">Ingelogd als: {{ session('admin_username', 'Admin') }}</span>
-                <nav class="top-nav" aria-label="Admin">
-                    <a href="{{ route('admin.orders') }}" @class(['actief' => $actief === 'orders'])>Bestellingen</a>
-                    <a href="{{ route('admin.quotes') }}" @class(['actief' => $actief === 'quotes'])>Aanvragen @if(($newQuoteCount ?? 0) > 0)<span class="quote-count">{{ $newQuoteCount }}</span>@endif</a>
-                    @if(session('admin_role') === 'owner')
-                        <a href="{{ route('admin.finance') }}" @class(['actief' => $actief === 'finance'])>Financieel</a>
-                    @endif
-                    <a href="{{ route('admin.backup') }}" @class(['actief' => $actief === 'backup'])>Back-up</a>
-                    <a href="/">Site bekijken</a>
-                    <form action="{{ route('admin.logout') }}" method="POST">
-                        @csrf
-                        <button type="submit">Uitloggen</button>
-                    </form>
-                </nav>
+                <a href="/">Site bekijken</a>
+                <form action="{{ route('admin.logout') }}" method="POST">
+                    @csrf
+                    <button type="submit">Uitloggen</button>
+                </form>
             </div>
-            <h1>{{ $titel }}</h1>
         </div>
     </header>
+    @isset($titel)
+        <div class="container" style="padding-bottom: 0;">
+            <div class="streep"></div>
+            <h1 class="paginakop">{{ $titel }}</h1>
+        </div>
+    @endisset

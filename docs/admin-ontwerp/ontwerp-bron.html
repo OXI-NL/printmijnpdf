@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Admin PrintMijnPDF</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap">
+<style>
+body{margin:0;background:#fff}
+button,input,select,textarea{font:inherit;color:inherit;margin:0}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+:focus-visible{outline:3px solid #0369a1;outline-offset:2px}
+.t{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.t th{font-size:13px;font-weight:600;color:#565b6b;text-align:left;white-space:nowrap;padding:10px 12px;border-bottom:2px solid #16264d}
+.t td{padding:11px 12px;border-bottom:1px solid #dfe3ea;vertical-align:middle;transition:background .15s}
+.kies tbody tr{cursor:pointer}.kies tbody tr:hover td{background:#f1f5fa}
+.t tfoot td{font-weight:700;border-bottom:0;border-top:2px solid #16264d}
+.menu:hover{color:#d63447!important}.tab{transition:background .15s}.tab:hover{background:#26386a}.tab[aria-pressed=true]:hover{background:#fff}
+.doc:hover{background:#16264d;color:#fff}.blauw:hover{background:#26386a}.rood:hover{background:#b91c1c}.wit:hover{border-color:#16264d}.lijn:hover{color:#d63447}
+.maand .balk{transition:background .15s,height .3s}.maand[aria-pressed=false]:hover .balk{background:#fff!important}
+input[type=text],textarea,select{box-sizing:border-box;width:100%;padding:0 12px;height:44px;border:1px solid #8b93a5;border-radius:6px;background:#fff}
+textarea{height:auto;padding:10px 12px}
+@keyframes schuif{from{transform:translateX(100%)}}
+@keyframes groei{from{transform:scaleY(0)}}
+@keyframes op{from{transform:translateY(20px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div onKeyDown="{{toets}}" style="min-height: 100vh; background: #ffffff; color: #1a1a2e; font-family: 'DM Sans', Arial, sans-serif; font-size: 15px; line-height: 1.4">
+
+<header style="padding: 0 clamp(16px, 2.4vw, 36px)">
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 30px; max-width: 1440px; margin: 0 auto">
+<button type="button" onClick="{{naarBestellingen}}" aria-label="PrintMijnPDF, naar bestellingen" style="display: flex; align-items: center; gap: 10px; padding: 14px 0; margin-right: auto"><img src="/_blob/ec2eed92392481c3ca50ea85bbca1042" alt="" style="display: block; height: 40px; width: auto"><span style="font-size: 20px; font-weight: 700; color: #1a1a2e">Print<span style="color: #d63447">Mijn</span>PDF</span></button>
+<nav aria-label="Admin" style="display: flex; flex-wrap: wrap; gap: 0 26px"><sc-for list="{{menu}}" as="l" hint-placeholder-count="4"><button type="button" class="menu" onClick="{{l.ga}}" aria-current="{{l.nu}}" style="display: flex; align-items: center; gap: 8px; min-height: 48px; border-bottom: 4px solid {{l.lijn}}; border-top: 4px solid transparent; font-size: 16px; font-weight: 600; color: #1a1a2e">{{l.naam}}<sc-if value="{{l.tel}}" hint-placeholder-val="{{ false }}"><span style="min-width: 20px; box-sizing: border-box; padding: 0 5px; background: #d63447; color: #ffffff; border-radius: 4px; font-size: 13px; line-height: 20px; text-align: center">{{l.tel}}</span></sc-if></button></sc-for></nav>
+<div style="display: flex; align-items: center; gap: 20px; font-size: 14px; color: #565b6b"><a class="lijn" href="https://printmijnpdf.nl" target="_blank" rel="noopener" style="color: inherit; padding: 12px 0">Site bekijken</a><button type="button" class="lijn" onClick="{{uitloggen}}" style="padding: 12px 0; text-decoration: underline">Uitloggen</button></div>
+</div>
+</header>
+
+<sc-if value="{{isBestellingen}}" hint-placeholder-val="{{ true }}">
+<div style="background: #16264d; color: #ffffff; padding: 12px clamp(16px, 2.4vw, 36px) 0">
+<div role="group" aria-label="Filter" style="display: flex; flex-wrap: wrap; max-width: 1440px; margin: 0 auto"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button type="button" class="tab" onClick="{{t.kies}}" aria-pressed="{{t.aan}}" style="display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 0 24px 0 18px; background: {{t.vlak}}; color: {{t.inkt}}; border-radius: 6px 6px 0 0"><span style="font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">{{t.tel}}</span><span style="font-size: 15px; font-weight: 600; line-height: 1.2">{{t.naam}}</span></button></sc-for></div>
+</div>
+<main style="max-width: 1440px; margin: 0 auto; padding: 18px clamp(16px, 2.4vw, 36px) 90px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-height: 46px; margin-bottom: 8px">
+<sc-if value="{{gekozenNiets}}" hint-placeholder-val="{{ true }}"><h1 style="margin: 0 auto 0 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em">{{titel}}</h1></sc-if>
+<sc-if value="{{gekozenIets}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-right: auto"><strong style="margin-right: 8px; font-size: 17px">{{kiesTekst}}</strong><button type="button" class="wit" onClick="{{archiveer}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #8b93a5; border-radius: 6px; font-weight: 600">{{archiveerTekst}}</button><button type="button" class="wit" onClick="{{verwijder}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #d63447; border-radius: 6px; font-weight: 600; color: #b91c1c">{{verwijderTekst}}</button><button type="button" class="lijn" onClick="{{kiesNiets}}" style="min-height: 44px; padding: 0 10px; text-decoration: underline">Annuleren</button></div></sc-if>
+<label for="zoek" style="font-weight: 600">Zoeken</label><div style="width: 260px"><input id="zoek" type="text" placeholder="Klant, bestand of nummer" value="{{zoek}}" onChange="{{zetZoek}}"></div>
+<button type="button" class="wit" onClick="{{wisselGeld}}" aria-pressed="{{geldDicht}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #8b93a5; border-radius: 6px; font-weight: 600">{{geldTekst}}</button>
+</div>
+<div style="overflow-x: auto">
+<table class="t kies" style="width: 100%; min-width: 1180px">
+<thead><tr><th scope="col" style="width: 3%"><input type="checkbox" checked="{{alles}}" onChange="{{kiesAlles}}" aria-label="Alles selecteren" style="width: 18px; height: 18px; accent-color: #16264d"></th><th scope="col" style="width: 9%">Levering</th><th scope="col" style="width: 16%">Klant</th><th scope="col" style="width: 23%">Bestand</th><th scope="col" style="width: 9%">Besteld</th><th scope="col" style="width: 8%; text-align: right">Totaal</th><th scope="col" style="width: 8%">Status</th><th scope="col" style="width: 13%">Documenten</th><th scope="col" style="width: 11%">Volgende stap</th></tr></thead>
+<tbody><sc-for list="{{orders}}" as="o" hint-placeholder-count="8"><tr onClick="{{o.open}}" style="{{o.rij}}">
+<td style="background: {{o.vlak}}"><input type="checkbox" checked="{{o.gekozen}}" onClick="{{stop}}" onChange="{{o.kies}}" aria-label="{{o.kiesNaam}}" style="width: 18px; height: 18px; accent-color: #16264d"></td>
+<td style="background: {{o.tint}}; color: {{o.tintInkt}}"><span style="display: flex; align-items: center; gap: 8px; font-weight: 700"><sc-if value="{{o.af}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-6h15L21 9M4 11v10h16V11M9 21v-6h6v6"></path><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0z"></path></svg></sc-if><sc-if value="{{o.post}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4h14v12H1zM15 8h4l4 4v4h-8z"></path><circle cx="6" cy="18.5" r="2.5"></circle><circle cx="18" cy="18.5" r="2.5"></circle></svg></sc-if>{{o.levering}}</span></td>
+<td style="background: {{o.vlak}}"><button type="button" onClick="{{o.openKnop}}" aria-label="{{o.openNaam}}" style="font-weight: 700; font-size: 16px">{{o.klant}}</button><br><span style="font-size: 13px; color: #565b6b">{{o.mail}}</span></td>
+<td style="background: {{o.vlak}}"><span style="font-weight: 600; overflow-wrap: anywhere">{{o.bestand}}</span><br><span style="font-size: 13px; color: #565b6b">{{o.lang}}</span></td>
+<td style="background: {{o.vlak}}; white-space: nowrap">{{o.dag}}, {{o.tijd}}<br><span style="font-size: 13px; color: #565b6b">{{o.nummer}}</span></td>
+<td style="background: {{o.vlak}}; text-align: right; font-weight: 700; white-space: nowrap">{{o.prijs}}</td>
+<td style="background: {{o.vlak}}; color: {{o.statusInkt}}; font-weight: 600">{{o.status}}</td>
+<td style="background: {{o.vlak}}"><span style="display: inline-flex; border: 1px solid #8b93a5; border-radius: 6px; overflow: hidden; font-size: 14px; font-weight: 600"><button type="button" class="doc" onClick="{{o.pdf}}" style="min-height: 38px; padding: 0 9px">PDF</button><button type="button" class="doc" onClick="{{o.inslag}}" style="min-height: 38px; padding: 0 9px; border-left: 1px solid #c3c9d4">Inslag</button><button type="button" class="doc" onClick="{{o.pakbon}}" style="min-height: 38px; padding: 0 9px; border-left: 1px solid #c3c9d4">Pakbon</button></span></td>
+<td style="background: {{o.vlak}}"><sc-if value="{{o.moet}}" hint-placeholder-val="{{ true }}"><button type="button" class="blauw" onClick="{{o.stap}}" style="min-height: 40px; padding: 0 14px; background: #16264d; color: #ffffff; border-radius: 6px; font-weight: 700; white-space: nowrap">{{o.stapTekst}}</button></sc-if><sc-if value="{{o.klaar}}" hint-placeholder-val="{{ false }}"><button type="button" class="lijn" onClick="{{o.volg}}" style="min-height: 40px; text-decoration: underline; font-weight: 600; white-space: nowrap">{{o.volgTekst}}</button></sc-if></td>
+</tr></sc-for></tbody>
+</table>
+</div>
+<sc-if value="{{leeg}}" hint-placeholder-val="{{ false }}"><p style="padding: 30px 12px; font-size: 17px">Niets gevonden. <button type="button" class="lijn" onClick="{{toonAlles}}" style="min-height: 44px; text-decoration: underline; font-weight: 700">Toon alle bestellingen</button></p></sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{isFinancieel}}" hint-placeholder-val="{{ false }}">
+<div style="background: #16264d; color: #ffffff; padding: 24px clamp(16px, 2.4vw, 36px) 0">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 50px; max-width: 1440px; margin: 0 auto">
+<div style="flex: 1 1 250px; align-self: stretch; display: flex; flex-direction: column"><h1 style="margin: 0; font-size: 20px; font-weight: 700">Omzet {{fin.naam}}</h1><div style="font-size: clamp(44px, 5vw, 66px); font-weight: 800; letter-spacing: -0.045em; line-height: 1.1">{{fin.omzet}}</div><div style="font-size: 16px; color: #d5dcec">{{fin.sub}}</div><div style="display: flex; gap: 8px; margin: auto 0 24px; padding-top: 20px"><sc-for list="{{jaren}}" as="j" hint-placeholder-count="2"><button type="button" onClick="{{j.kies}}" aria-pressed="{{j.aan}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #8fa0c8; border-radius: 6px; background: {{j.vlak}}; color: {{j.inkt}}; font-weight: 700">{{j.jaar}}</button></sc-for></div></div>
+<div style="flex: 3 1 560px; min-width: 0; overflow-x: auto"><div style="display: grid; grid-template-columns: repeat(12, minmax(44px, 1fr)); gap: 8px; min-width: 600px"><sc-for list="{{maanden}}" as="m" hint-placeholder-count="12"><button type="button" class="maand" onClick="{{m.kies}}" aria-pressed="{{m.aan}}" aria-label="{{m.label}}" style="display: flex; flex-direction: column; justify-content: flex-end; height: 250px; text-align: center"><span style="font-size: 14px; font-weight: 700; white-space: nowrap; margin-bottom: 5px">{{m.bedrag}}</span><span class="balk" aria-hidden="true" style="height: {{m.h}}px; background: {{m.kleur}}; transform-origin: bottom; animation: groei .5s ease-out"></span><span style="background: {{m.vlak}}; color: {{m.inkt}}; padding: 9px 0; font-weight: 700">{{m.kort}}</span></button></sc-for></div></div>
+</div>
+</div>
+<main style="max-width: 1440px; margin: 0 auto; padding: 26px clamp(16px, 2.4vw, 36px) 90px">
+<sc-if value="{{fin.heeft}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 34px 50px">
+<section style="flex: 1 1 290px; min-width: 0">
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em">{{fin.maand}}</h2><span><button type="button" class="doc" onClick="{{fin.vorige}}" aria-label="Vorige maand" style="width: 44px; height: 40px; border: 1px solid #8b93a5; border-radius: 6px 0 0 6px; text-align: center; font-weight: 700">‹</button><button type="button" class="doc" onClick="{{fin.volgende}}" aria-label="Volgende maand" style="width: 44px; height: 40px; border: 1px solid #8b93a5; border-left: 0; border-radius: 0 6px 6px 0; text-align: center; font-weight: 700">›</button></span></div>
+<dl style="display: grid; grid-template-columns: 1fr auto; margin: 12px 0 20px; font-size: 16px; font-variant-numeric: tabular-nums"><dt style="padding: 9px 0; border-bottom: 1px solid #dfe3ea">Betaalde bestellingen</dt><dd style="margin: 0; padding: 9px 0; border-bottom: 1px solid #dfe3ea; text-align: right">{{fin.bruto}}</dd><dt style="padding: 9px 0; border-bottom: 1px solid #dfe3ea">Creditnota's</dt><dd style="margin: 0; padding: 9px 0; border-bottom: 1px solid #dfe3ea; text-align: right">{{fin.credit}}</dd><dt style="padding: 9px 0; border-bottom: 2px solid #16264d">Mollie-kosten</dt><dd style="margin: 0; padding: 9px 0; border-bottom: 2px solid #16264d; text-align: right">{{fin.mollie}}</dd><dt style="padding: 11px 0; font-size: 18px; font-weight: 800">Netto ontvangen</dt><dd style="margin: 0; padding: 11px 0; font-size: 18px; font-weight: 800; text-align: right">{{fin.netto}}</dd></dl>
+<div style="display: flex; flex-direction: column; gap: 8px"><button type="button" class="blauw" onClick="{{fin.rapport}}" style="min-height: 46px; padding: 0 16px; background: #16264d; color: #ffffff; border-radius: 6px; font-weight: 700">Maandrapportage voor Exact</button><button type="button" class="wit" onClick="{{fin.facturen}}" style="min-height: 46px; padding: 0 16px; border: 1px solid #8b93a5; border-radius: 6px; font-weight: 600">{{fin.tekstFacturen}}</button><button type="button" class="wit" onClick="{{fin.instellingen}}" style="min-height: 46px; padding: 0 16px; border: 1px solid #8b93a5; border-radius: 6px; font-weight: 600">Boekhoudinstellingen</button></div>
+</section>
+<section style="flex: 3 1 560px; min-width: 0"><h2 style="margin: 0 0 8px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em">{{fin.lijstKop}}</h2>
+<div style="overflow-x: auto"><table class="t" style="width: 100%; min-width: 540px"><thead><tr><th scope="col" style="width: 14%">Datum</th><th scope="col" style="width: 32%">Klant</th><th scope="col" style="width: 16%">Levering</th><th scope="col" style="width: 16%; text-align: right">Bedrag</th><th scope="col" style="width: 22%">Documenten</th></tr></thead><tbody><sc-for list="{{fin.regels}}" as="r" hint-placeholder-count="8"><tr><td style="white-space: nowrap">{{r.dag}}</td><td style="font-weight: 600">{{r.klant}}</td><td style="font-weight: 600; color: {{r.inkt}}">{{r.levering}}</td><td style="text-align: right; font-weight: 600">{{r.prijs}}</td><td><button type="button" class="lijn" onClick="{{r.factuur}}" style="min-height: 28px; margin-right: 16px; text-decoration: underline; font-weight: 600">Factuur</button><button type="button" class="lijn" onClick="{{r.pakbon}}" style="min-height: 28px; text-decoration: underline; font-weight: 600">Pakbon</button></td></tr></sc-for></tbody></table></div>
+<sc-if value="{{fin.meer}}" hint-placeholder-val="{{ true }}"><button type="button" class="wit" onClick="{{fin.toonMeer}}" style="min-height: 44px; margin-top: 12px; padding: 0 16px; border: 1px solid #8b93a5; border-radius: 6px; font-weight: 600">{{fin.meerTekst}}</button></sc-if></section>
+</div>
+<section style="margin-top: 46px"><h2 style="margin: 0 0 8px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em">Alle maanden van 2026</h2>
+<div style="overflow-x: auto"><table class="t kies" style="width: 100%; min-width: 760px"><thead><tr><th scope="col" style="width: 22%">Maand</th><th scope="col" style="width: 13%; text-align: right">Bestellingen</th><th scope="col" style="width: 13%; text-align: right">Betaald</th><th scope="col" style="width: 13%; text-align: right">Creditnota's</th><th scope="col" style="width: 13%; text-align: right">Omzet</th><th scope="col" style="width: 13%; text-align: right">Mollie-kosten</th><th scope="col" style="width: 13%; text-align: right">Netto</th></tr></thead><tbody><sc-for list="{{overzicht}}" as="m" hint-placeholder-count="10"><tr onClick="{{m.kies}}"><td style="background: {{m.vlak}}"><button type="button" onClick="{{m.knop}}" style="font-weight: 700">{{m.naam}}</button></td><td style="background: {{m.vlak}}; text-align: right">{{m.n}}</td><td style="background: {{m.vlak}}; text-align: right">{{m.bruto}}</td><td style="background: {{m.vlak}}; text-align: right">{{m.credit}}</td><td style="background: {{m.vlak}}; text-align: right; font-weight: 700">{{m.omzet}}</td><td style="background: {{m.vlak}}; text-align: right">{{m.mollie}}</td><td style="background: {{m.vlak}}; text-align: right">{{m.netto}}</td></tr></sc-for></tbody><tfoot><tr><td>Totaal</td><td style="text-align: right">{{jaar.n}}</td><td style="text-align: right">{{jaar.bruto}}</td><td style="text-align: right">{{jaar.credit}}</td><td style="text-align: right">{{jaar.omzet}}</td><td style="text-align: right">{{jaar.mollie}}</td><td style="text-align: right">{{jaar.netto}}</td></tr></tfoot></table></div></section></sc-if>
+<sc-if value="{{fin.niets}}" hint-placeholder-val="{{ false }}"><p style="font-size: 17px">In 2025 zijn er geen bestellingen.</p></sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{isAanvragen}}" hint-placeholder-val="{{ false }}">
+<main style="max-width: 1440px; margin: 0 auto; padding: 0 clamp(16px, 2.4vw, 36px) 90px"><div style="height: 4px; margin-bottom: 26px; background: #16264d"></div>
+<h1 style="margin: 0 0 4px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em">Aanvragen afwijkend formaat</h1><p style="margin: 0 0 14px; color: #565b6b">Nieuwe aanvragen staan bovenaan. Klik op een regel om hem te openen.</p>
+<div style="overflow-x: auto"><table class="t kies" style="width: 100%; min-width: 880px"><thead><tr><th scope="col" style="width: 13%">Ontvangen</th><th scope="col" style="width: 21%">Klant</th><th scope="col" style="width: 28%">Bestand</th><th scope="col" style="width: 15%">Status</th><th scope="col" style="width: 9%; text-align: right">Prijs</th><th scope="col" style="width: 14%"><br></th></tr></thead><tbody><sc-for list="{{aanvragen}}" as="a" hint-placeholder-count="4"><tr onClick="{{a.open}}"><td style="background: {{a.vlak}}">{{a.dag}}</td><td style="background: {{a.vlak}}"><strong style="font-size: 16px">{{a.klant}}</strong><br><span style="font-size: 13px; color: #565b6b">{{a.mail}}</span></td><td style="background: {{a.vlak}}"><span style="font-weight: 600">{{a.bestand}}</span><br><span style="font-size: 13px; color: #565b6b">{{a.maat}}, {{a.p}} pagina's, {{a.q}}×</span></td><td style="background: {{a.vlak}}; font-weight: 700; color: {{a.inkt}}">{{a.st}}</td><td style="background: {{a.vlak}}; text-align: right; font-weight: 700">{{a.prijs}}</td><td style="background: {{a.vlak}}"><button type="button" class="{{a.klas}}" onClick="{{a.knop}}" style="min-height: 40px; padding: 0 14px; border: 1px solid #16264d; border-radius: 6px; background: {{a.knopVlak}}; color: {{a.knopInkt}}; font-weight: 700; white-space: nowrap">{{a.knopTekst}}</button></td></tr></sc-for></tbody></table></div>
+</main>
+</sc-if>
+
+<sc-if value="{{isBackup}}" hint-placeholder-val="{{ false }}">
+<main style="max-width: 1440px; margin: 0 auto; padding: 0 clamp(16px, 2.4vw, 36px) 90px"><div style="height: 4px; margin-bottom: 26px; background: #16264d"></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 34px 50px">
+<section style="flex: 1 1 320px"><h1 style="margin: 0 0 10px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em">Back-up naar Dropbox</h1><p style="margin: 0 0 18px; font-size: 17px">Laatste gelukte back-up:<br><strong>{{bak.laatste}}</strong></p><p style="margin: 0 0 18px">Elke nacht om 03:15. De laatste 14 blijven staan.</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="blauw" onClick="{{bak.maak}}" style="min-height: 46px; padding: 0 16px; background: #16264d; color: #ffffff; border-radius: 6px; font-weight: 700">{{bak.knop}}</button><button type="button" class="wit" onClick="{{bak.test}}" style="min-height: 46px; padding: 0 16px; border: 1px solid #8b93a5; border-radius: 6px; font-weight: 600">Test back-up</button></div><sc-if value="{{bak.getest}}" hint-placeholder-val="{{ false }}"><p style="margin: 18px 0 0; padding: 14px 16px; background: #dcfce7; color: #14532d; border-radius: 6px; font-weight: 600">Instellingen in orde<br>Server in orde<br>Verbinding met Dropbox in orde</p></sc-if></section>
+<section style="flex: 3 1 560px; min-width: 0"><h2 style="margin: 0 0 8px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em">Laatste back-ups</h2><div style="overflow-x: auto"><table class="t" style="width: 100%; min-width: 560px"><thead><tr><th scope="col" style="width: 24%">Wanneer</th><th scope="col" style="width: 15%">Uitkomst</th><th scope="col" style="width: 13%; text-align: right">Omvang</th><th scope="col" style="width: 13%">Door</th><th scope="col" style="width: 35%">Opmerking</th></tr></thead><tbody><sc-for list="{{bak.lijst}}" as="b" hint-placeholder-count="8"><tr><td>{{b.dag}}</td><td style="font-weight: 700; color: {{b.inkt}}">{{b.uit}}</td><td style="text-align: right">{{b.mb}}</td><td>{{b.door}}</td><td>{{b.noot}}</td></tr></sc-for></tbody></table></div></section>
+</div></main>
+</sc-if>
+
+<p style="max-width: 1440px; margin: 0 auto; padding: 0 clamp(16px, 2.4vw, 36px) 30px; font-size: 13px; color: #565b6b">Proefontwerp met verzonnen klanten en bedragen. <button type="button" class="lijn" onClick="{{opnieuw}}" style="min-height: 30px; text-decoration: underline">Begin opnieuw</button></p>
+
+<sc-if value="{{paneel}}" hint-placeholder-val="{{ false }}"><aside aria-label="{{pan.klant}}" style="position: fixed; top: 0; right: 0; bottom: 0; z-index: 5; width: min(100%, 470px); box-sizing: border-box; overflow-y: auto; background: #ffffff; border-left: 1px solid #16264d; box-shadow: -16px 0 40px rgba(22,38,77,.18); animation: schuif .25s ease-out">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 16px 18px 26px; background: #16264d; color: #ffffff"><div><h2 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2">{{pan.klant}}</h2><span style="font-size: 15px; color: #d5dcec">{{pan.regel}}</span></div><button type="button" class="blauw" onClick="{{sluit}}" aria-label="Sluiten" style="width: 44px; height: 44px; border-radius: 6px; text-align: center; font-size: 26px; line-height: 1">×</button></div>
+<div style="padding: 22px 26px 40px">
+<sc-if value="{{pan.isOrder}}" hint-placeholder-val="{{ true }}"><div>
+<sc-if value="{{pan.afhaal}}" hint-placeholder-val="{{ false }}"><div style="margin-bottom: 24px; padding: 18px; background: #dcfce7; border-radius: 6px"><h3 style="margin: 0 0 6px; font-size: 19px; font-weight: 800">Klaar voor afhalen</h3><p style="margin: 0 0 14px">{{pan.klant}} krijgt een afhaalmail op {{pan.mail}}.</p><button type="button" class="rood" onClick="{{pan.stuur}}" style="min-height: 48px; padding: 0 20px; background: #d63447; color: #ffffff; border-radius: 6px; font-size: 16px; font-weight: 700">Afhaalmail versturen</button></div></sc-if>
+<sc-if value="{{pan.verzend}}" hint-placeholder-val="{{ false }}"><div style="margin-bottom: 24px; padding: 18px; background: #e0f2fe; border-radius: 6px"><h3 style="margin: 0 0 8px; font-size: 19px; font-weight: 800">{{pan.verzendKop}}</h3>
+<sc-if value="{{pan.zonderLabel}}" hint-placeholder-val="{{ true }}"><div><sc-for list="{{pan.vormen}}" as="v" hint-placeholder-count="3"><label style="display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 16px; cursor: pointer"><input type="radio" name="vorm" checked="{{v.aan}}" onChange="{{v.kies}}" style="width: 20px; height: 20px; accent-color: #16264d">{{v.naam}}</label></sc-for><button type="button" class="rood" onClick="{{pan.maakLabel}}" style="min-height: 48px; margin-top: 10px; padding: 0 20px; background: #d63447; color: #ffffff; border-radius: 6px; font-size: 16px; font-weight: 700">Label maken via PostNL</button></div></sc-if>
+<sc-if value="{{pan.metLabel}}" hint-placeholder-val="{{ false }}"><div><div style="margin: 4px 0 14px; padding: 16px; background: #ffffff; animation: op .3s"><strong>{{pan.klant}}</strong><br>{{pan.vorm}}<div role="img" aria-label="Streepjescode" style="height: 48px; margin: 10px 0 4px; background: repeating-linear-gradient(90deg, #1a1a2e 0 2px, #fff 2px 5px, #1a1a2e 5px 9px, #fff 9px 11px, #1a1a2e 11px 12px, #fff 12px 16px)"></div>{{pan.code}}</div><button type="button" class="wit" onClick="{{pan.printLabel}}" style="min-height: 48px; padding: 0 16px; background: #ffffff; border: 1px solid #8b93a5; border-radius: 6px; font-weight: 700">Label printen</button><button type="button" class="rood" onClick="{{pan.stuur}}" style="min-height: 48px; margin: 8px 0 0; padding: 0 20px; background: #d63447; color: #ffffff; border-radius: 6px; font-size: 16px; font-weight: 700; display: block">Bevestig verzending en mail klant</button></div></sc-if></div></sc-if>
+<dl style="display: grid; grid-template-columns: 110px minmax(0, 1fr); margin: 0 0 22px"><sc-for list="{{pan.feiten}}" as="f" hint-placeholder-count="6"><dt style="padding: 8px 0; border-bottom: 1px solid #dfe3ea; color: #565b6b">{{f.a}}</dt><dd style="margin: 0; padding: 8px 0; border-bottom: 1px solid #dfe3ea; font-weight: 600; overflow-wrap: anywhere">{{f.b}}</dd></sc-for></dl>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><sc-for list="{{pan.knoppen}}" as="k" hint-placeholder-count="6"><button type="button" class="wit" onClick="{{k.doe}}" style="min-height: 46px; padding: 0 14px; border: 1px solid #8b93a5; border-radius: 6px; font-weight: 600">{{k.naam}}</button></sc-for></div>
+</div></sc-if>
+<sc-if value="{{pan.isAanvraag}}" hint-placeholder-val="{{ false }}"><div>
+<p style="margin: 0 0 6px"><strong>{{pan.bestand}}</strong><br>{{pan.maat}}</p><p style="margin: 0 0 12px">De site nam hem niet, want {{pan.reden}}</p><p style="margin: 0 0 14px; padding: 12px 14px; background: #e0f2fe; border-radius: 6px">{{pan.noot}}</p><button type="button" class="lijn" onClick="{{pan.pdf}}" style="min-height: 40px; margin-right: 20px; text-decoration: underline; font-weight: 600">PDF bekijken</button><button type="button" class="lijn" onClick="{{pan.archiveer}}" style="min-height: 40px; text-decoration: underline; font-weight: 600">Archiveren</button>
+<sc-if value="{{pan.betaald}}" hint-placeholder-val="{{ false }}"><div style="margin-top: 18px; padding: 18px; background: #dcfce7; border-radius: 6px"><p style="margin: 0 0 12px; font-size: 17px; font-weight: 700">Betaald. De order staat bij de bestellingen.</p><button type="button" class="blauw" onClick="{{naarBestellingen}}" style="min-height: 46px; padding: 0 16px; background: #16264d; color: #ffffff; border-radius: 6px; font-weight: 700">Naar bestellingen</button></div></sc-if>
+<sc-if value="{{pan.formulier}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; padding-top: 18px; border-top: 2px solid #16264d">
+<div style="flex: 1 1 100%"><label for="oms" style="display: block; margin-bottom: 4px; font-weight: 700">Omschrijving</label><input id="oms" type="text" value="{{pan.oms}}" onChange="{{pan.zetOms}}"></div>
+<div style="flex: 1 1 150px"><label for="pag" style="display: block; margin-bottom: 4px; font-weight: 700">Pagina's</label><input id="pag" type="text" inputmode="numeric" value="{{pan.p}}" onChange="{{pan.zetP}}"></div><div style="flex: 1 1 150px"><label for="aant" style="display: block; margin-bottom: 4px; font-weight: 700">Exemplaren</label><input id="aant" type="text" inputmode="numeric" value="{{pan.q}}" onChange="{{pan.zetQ}}"></div>
+<div style="flex: 1 1 150px"><label for="afw" style="display: block; margin-bottom: 4px; font-weight: 700">Afwerking</label><select id="afw" value="{{pan.afw}}" onChange="{{pan.zetAfw}}"><option value="los">Losse pagina's</option><option value="boekje">Geniet boekje</option></select></div><div style="flex: 1 1 150px"><label for="zij" style="display: block; margin-bottom: 4px; font-weight: 700">Bedrukking</label><select id="zij" value="{{pan.zij}}" onChange="{{pan.zetZij}}" disabled="{{pan.zijVast}}"><option value="dubbel">Dubbelzijdig</option><option value="enkel">Enkelzijdig</option></select></div>
+<div style="flex: 1 1 150px"><label for="druk" style="display: block; margin-bottom: 4px; font-weight: 700">Drukwerk, incl. btw</label><input id="druk" type="text" inputmode="decimal" placeholder="45,00" value="{{pan.druk}}" onChange="{{pan.zetDruk}}"></div><div style="flex: 1 1 150px"><label for="post" style="display: block; margin-bottom: 4px; font-weight: 700">Verzendkosten</label><input id="post" type="text" inputmode="decimal" value="{{pan.post}}" onChange="{{pan.zetPost}}"></div>
+<div style="flex: 1 1 100%"><label for="ber" style="display: block; margin-bottom: 4px; font-weight: 700">Bericht aan de klant (mag leeg)</label><textarea id="ber" rows="2" value="{{pan.ber}}" onChange="{{pan.zetBer}}"></textarea></div>
+<p style="flex: 1 1 100%; margin: 0; font-size: 17px; font-weight: 700">{{pan.totaal}}</p><button type="button" class="rood" onClick="{{pan.verstuur}}" style="min-height: 48px; padding: 0 20px; background: #d63447; color: #ffffff; border-radius: 6px; font-size: 16px; font-weight: 700">{{pan.verstuurTekst}}</button>
+</div></sc-if>
+</div></sc-if>
+</div></aside></sc-if>
+<div role="status" style="position: fixed; left: clamp(16px, 2.4vw, 36px); bottom: 24px; z-index: 6; max-width: 440px"><sc-if value="{{melding}}" hint-placeholder-val="{{ false }}"><div style="padding: 14px 20px; background: #16264d; color: #ffffff; border-radius: 6px; font-size: 16px; font-weight: 600; animation: op .2s">{{melding}}</div></sc-if></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":860}}'>
+const MND = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const KORT = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const NAMEN = ['Marit de Wit','Joris Hoekstra','Fatima el Idrissi','Tekenclub Zuid','Buurtkoor Voorhof','Daan Verkerk','Noor Aydin','Studio Lom','Ruben Pinas','Scouting Oost','Elsa Brink','Yusuf Demir','Atelier Kiek','Hanna Vos'];
+const AANTAL = [0,0,4,14,19,17,12,15,26,34,41,28];
+const FIN = AANTAL.map((n, m) => Array.from({ length: n }, (_, i) => { const z = (i * 37 + m * 53 + i * i * 7) % 97; return { c: 1860 + z * 58 + (z % 9 === 0 ? 5200 : 0), dag: 1 + Math.floor(i * (m === 11 ? 22 : 28) / n), klant: NAMEN[(i * 5 + m) % NAMEN.length], af: z % 3 === 0 }; }));
+const CREDIT = [0,0,0,0,0,2410,0,0,0,3150,1890,0];
+const VORMEN = ['Brievenbuspakje 48 uur','Brievenbuspakje 24 uur','Pakket'];
+function begin() {
+  const o = (id, klant, bestand, f, p, q, geniet, dubbel, af, dag, tijd, st, via) => ({ id, klant, bestand, f, p, q, geniet, dubbel, af, dag, tijd, st: st || 'paid', via: via || 'Google', arch: false, weg: false });
+  return {
+    scherm: 'bestellingen', filter: 'actief', zoek: '', geldDicht: false, open: '', stap: false, vorm: 0, label: {}, sel: {}, zeker: false, melding: '',
+    orders: [
+      o('7K2', 'Fatima el Idrissi', 'programma-lentefeest.pdf', 'A5', 16, 60, true, true, true, '23 dec', '10:41'),
+      o('4RM', 'Buurtkoor Voorhof', 'liedbundel-kerst.pdf', 'A4', 32, 25, true, true, false, '23 dec', '09:58'),
+      o('9QD', 'Tekenclub Zuid', 'werkbladen-perspectief.pdf', 'A3', 12, 10, false, false, false, '23 dec', '08:20'),
+      o('8LP', 'Studio Lom', 'portfolio.pdf', 'A4', 40, 2, true, true, false, '23 dec', '08:02', 'shipped'),
+      o('2HX', 'Joris Hoekstra', 'scriptie-definitief-v7.pdf', 'A4', 212, 1, false, true, false, '22 dec', '22:17', 'paid', 'ChatGPT'),
+      o('6BW', 'Basisschool De Esdoorn', 'schoolkrant-winter.pdf', 'A4', 24, 8, true, true, true, '22 dec', '16:03'),
+      o('3TN', 'Marit de Wit', 'reisverslag-ijsland.pdf', 'A5', 48, 1, true, true, false, '22 dec', '14:35'),
+      o('5VC', 'Noor Aydin', 'trouwboekje.pdf', 'A5', 12, 45, true, true, true, '21 dec', '19:44', 'ready'),
+      o('1FJ', 'Daan Verkerk', 'handleiding-kast.pdf', 'A4', 8, 1, true, true, false, '21 dec', '11:09', 'delivered'),
+      Object.assign(o('0AE', 'Elsa Brink', 'receptenboek-oma.pdf', 'A5', 36, 6, true, true, false, '9 dec', '13:20', 'delivered'), { arch: true })
+    ],
+    jaar: 2026, maand: 11, alles: false, av: -1,
+    aanvragen: [
+      { dag: '23 dec, 09:12', klant: 'Atelier Kiek', mail: 'kiek@voorbeeld.nl', mm: '300 × 300 mm', bestand: 'catalogus-vierkant.pdf', p: '28', q: '12', st: 'Nieuw', reden: 'hij is groter dan het grootste boekje dat online kan (222 × 304 mm).', noot: 'Graag als boekje, het mag ook iets kleiner.', oms: "Boekje 30 × 30 cm, 28 pagina's, geniet", druk: '', post: '7,50', afw: 'boekje', zij: 'dubbel', ber: '' },
+      { dag: '21 dec, 15:40', klant: 'Bistro Noord', mail: 'bistro@voorbeeld.nl', mm: '105 × 420 mm', bestand: 'menukaart.pdf', p: '2', q: '40', st: 'Voorstel verstuurd', reden: 'dit formaat kan de site niet zelf verwerken.', noot: 'Dubbelzijdig, liefst voor het weekend.', oms: 'Menukaart 10,5 × 42 cm, dubbelzijdig', druk: '64,00', post: '7,50', afw: 'los', zij: 'dubbel', ber: '' },
+      { dag: '2 dec, 11:05', klant: 'Ruben Pinas', mail: 'ruben@voorbeeld.nl', mm: '420 × 200 mm', bestand: 'panorama.pdf', p: '6', q: '5', st: 'Verlopen', reden: "de pagina's hebben verschillende formaten.", noot: 'Losse vellen is prima.', oms: "Panorama 42 × 20 cm, 6 pagina's", druk: '38,50', post: '7,50', afw: 'los', zij: 'enkel', ber: '' },
+      { dag: '30 nov, 20:18', klant: 'Hanna Vos', mail: 'hanna@voorbeeld.nl', mm: '210 × 210 mm', bestand: 'fotoverhaal.pdf', p: '24', q: '2', st: 'Betaald', reden: 'er zat een wachtwoord op het bestand.', noot: 'Dank voor het meedenken!', oms: '', druk: '41,00', post: '7,50', afw: 'boekje', zij: 'dubbel', ber: '' }
+    ],
+    bak: Array.from({ length: 13 }, (_, i) => ({ dag: 23 - i + ' dec, 03:15', fout: i === 9, mb: 156 - i * 3, door: 'Planner' })), bezig: false, getest: false
+  };
+}
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = begin(); this.klok = []; }
+  componentWillUnmount() { this.klok.forEach(clearTimeout); }
+  straks(f, ms) { this.klok.push(setTimeout(f, ms)); }
+  zeg(t) { this.setState({ melding: t }); clearTimeout(this.zegKlok); this.zegKlok = setTimeout(() => this.setState({ melding: '' }), 4000); this.klok.push(this.zegKlok); }
+  ga(s) { if (typeof window !== 'undefined') window.scrollTo(0, 0); this.setState({ scherm: s, open: '', stap: false, av: -1, filter: 'actief', zoek: '', sel: {}, zeker: false, melding: '' }); }
+  zet(wie, v) { this.setState((s) => ({ orders: s.orders.map((o) => (wie(o) ? Object.assign({}, o, v) : o)) })); }
+  verplaats(wie, v) { this.zet(wie, { weg: true }); this.straks(() => this.zet(wie, Object.assign({ weg: false }, v)), 350); }
+  renderVals() {
+    const s = this.state;
+    const eu = (c, r) => '€ ' + (r ? String(Math.round(c / 100)) : (c / 100).toFixed(2).replace('.', ',')).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const zeg = (t) => () => this.zeg(t);
+    const op = (f) => (e) => { if (e && e.stopPropagation) e.stopPropagation(); f(); };
+    const actief = s.orders.filter((o) => !o.arch);
+    const F = {
+      actief: (o) => !o.arch, printen: (o) => !o.arch && o.st === 'paid', afhalen: (o) => !o.arch && o.st === 'paid' && o.af,
+      verzenden: (o) => !o.arch && o.st === 'paid' && !o.af, vandaag: (o) => !o.arch && o.st === 'shipped', archief: (o) => o.arch
+    };
+    const TAB = [['actief', 'Alle actieve'], ['printen', 'Te printen'], ['afhalen', 'Afhalen'], ['verzenden', 'Verzenden'], ['vandaag', 'Vandaag verzonden'], ['archief', 'Archief']];
+    const TITEL = { actief: 'Bestellingen', printen: 'Te printen', afhalen: 'Te printen, wordt afgehaald', verzenden: 'Te printen, wordt verzonden', vandaag: 'Vandaag verzonden', archief: 'Archief' };
+    const zk = s.zoek.trim().toLowerCase();
+    const zicht = s.orders.filter(F[s.filter]).filter((o) => !zk || (o.klant + ' ' + o.bestand + ' ' + o.id).toLowerCase().includes(zk));
+    const vol = (o) => {
+      const tarief = { A5: 10, A4: 15, A3: 20 }[o.f], moet = o.st === 'paid';
+      const prijs = o.p * o.q * tarief + 1000 + (o.geniet ? 500 + 250 * (o.q - 1) : 0) + (o.af ? 0 : 750);
+      const mail = o.klant.toLowerCase().split(' ')[0] + '@voorbeeld.nl';
+      const open = (stap) => () => this.setState({ open: o.id, stap: !!stap, av: -1 });
+      const label = !!s.label[o.id];
+      return {
+        moet, klaar: !moet, af: o.af, post: !o.af, klant: o.klant, mail, bestand: o.bestand, dag: o.dag, tijd: o.tijd, nummer: 'Nr. ' + o.id,
+        lang: o.f + ', ' + o.p + ' pag., ' + o.q + '×, ' + (o.geniet ? 'geniet' : o.dubbel ? 'los 2-zijdig' : 'los 1-zijdig'),
+        levering: o.af ? 'Afhalen' : 'Verzenden', tint: !moet ? (s.open === o.id ? '#e8edf6' : '#ffffff') : o.af ? '#dcfce7' : '#e0f2fe', tintInkt: !moet ? '#565b6b' : o.af ? '#14532d' : '#075985',
+        vlak: s.open === o.id ? '#e8edf6' : 'transparent', prijs: s.geldDicht ? '€ •••' : eu(prijs), prijsEcht: eu(prijs),
+        status: moet ? (label ? 'Label klaar, niet bevestigd' : 'Betaald') : { shipped: 'Verzonden', ready: 'Klaar voor afhalen', delivered: 'Afgeleverd' }[o.st],
+        statusInkt: moet ? (label ? '#b91c1c' : '#1a1a2e') : '#166534',
+        rij: 'transition: opacity .3s, transform .3s; opacity: ' + (o.weg ? 0 : 1) + '; transform: ' + (o.weg ? 'translateX(60px)' : 'none'),
+        gekozen: !!s.sel[o.id], kiesNaam: 'Selecteer ' + o.klant, openNaam: 'Open bestelling van ' + o.klant, kies: () => this.setState({ sel: Object.assign({}, s.sel, { [o.id]: !s.sel[o.id] }), zeker: false }),
+        open: open(false), openKnop: op(open(false)),
+        pdf: op(zeg('Hier downloadt straks ' + o.bestand + '.')), inslag: op(zeg('Hier downloadt straks de drukklare inslag.')), pakbon: op(zeg('Hier opent straks de pakbon van ' + o.klant + '.')),
+        stap: op(open(true)), stapTekst: o.af ? 'Klaar voor afhalen' : 'Verzenden',
+        volg: op(o.af ? zeg('Afhaalmail opnieuw verstuurd naar ' + mail + '.') : zeg('Hier opent straks de volgpagina van PostNL.')), volgTekst: o.af ? 'Mail nog eens' : 'Volg pakket'
+      };
+    };
+    const gek = s.orders.filter((o) => s.sel[o.id]), isSel = (o) => !!s.sel[o.id];
+    const nieuw = s.aanvragen.filter((a) => a.st === 'Nieuw').length;
+    const menu = [['bestellingen', 'Bestellingen', 0], ['aanvragen', 'Aanvragen', nieuw], ['financieel', 'Financieel', 0], ['backup', 'Back-up', 0]].map((x) => ({ naam: x[1], tel: x[2] || '', nu: s.scherm === x[0] ? 'page' : 'false', lijn: s.scherm === x[0] ? '#d63447' : 'transparent', ga: () => this.ga(x[0]) }));
+
+    const som = (l) => l.reduce((a, x) => a + x.c, 0), tot = FIN.map((l, m) => som(l) - CREDIT[m]), max = Math.max.apply(null, tot), dit = s.jaar === 2026;
+    const naar = (m) => () => { if (!dit || !FIN[m] || !FIN[m].length) return this.zeg(MND[m] ? 'In ' + MND[m] + ' ' + s.jaar + ' waren er geen bestellingen.' : 'Verder kan niet.'); this.setState({ maand: m, alles: false }); };
+    const L = FIN[s.maand], nm = MND[s.maand], hoofd = (t) => t[0].toUpperCase() + t.slice(1);
+    const rijM = (m) => ({ n: FIN[m].length, bruto: eu(som(FIN[m])), credit: CREDIT[m] ? '− ' + eu(CREDIT[m]) : '', omzet: eu(tot[m]), mollie: '− ' + eu(FIN[m].length * 39), netto: eu(tot[m] - FIN[m].length * 39) });
+    const sm = (a) => a.reduce((x, y) => x + y, 0), nJ = sm(AANTAL);
+    const fin = Object.assign(rijM(s.maand), {
+      heeft: dit, niets: !dit, naam: dit ? nm + ' 2026' : '2025', maand: hoofd(nm) + ' 2026', omzet: dit ? eu(tot[s.maand], true) : eu(0, true),
+      sub: dit ? L.length + ' bestellingen. Heel 2026: ' + eu(sm(tot), true) + '.' : 'Geen bestellingen', bruto: eu(som(L)), credit: '− ' + eu(CREDIT[s.maand]),
+      vorige: naar(s.maand - 1), volgende: s.maand === 11 ? zeg('December is de laatste maand.') : naar(s.maand + 1), tekstFacturen: 'Facturen van ' + nm,
+      facturen: zeg('Hier opent straks het factuuroverzicht van ' + nm + '.'), rapport: zeg('Hier opent straks de maandrapportage van ' + nm + '.'), instellingen: zeg('Hier openen straks de boekhoudinstellingen.'),
+      lijstKop: 'Bestellingen in ' + nm, meer: L.length > 8, meerTekst: s.alles ? 'Toon minder' : 'Toon alle ' + L.length, toonMeer: () => this.setState({ alles: !s.alles }),
+      regels: (s.alles ? L : L.slice(0, 8)).map((x) => ({ dag: x.dag + ' ' + KORT[s.maand], klant: x.klant, levering: x.af ? 'Afhalen' : 'Verzenden', inkt: x.af ? '#166534' : '#075985', prijs: eu(x.c), factuur: zeg('Hier opent straks de factuur van ' + x.klant + '.'), pakbon: zeg('Hier opent straks de pakbon van ' + x.klant + '.') }))
+    });
+
+    const A = s.aanvragen[s.av], zetA = (v) => this.setState({ aanvragen: s.aanvragen.map((a, i) => (i === s.av ? Object.assign({}, a, v) : a)) });
+    const cent = (t) => (/^\d+([,.]\d{1,2})?$/.test(String(t).trim()) ? Math.round(parseFloat(String(t).replace(',', '.')) * 100) : null);
+    const veld = (k) => (e) => zetA({ [k]: e.target.value });
+    const O = s.orders.find((o) => o.id === s.open);
+    let pan = { klant: '', isOrder: false, isAanvraag: false, feiten: [], knoppen: [], vormen: [] };
+    if (O) {
+      const v = vol(O);
+      const her = !v.moet;
+      pan = Object.assign(pan, v, {
+        isOrder: true, regel: v.nummer + ', ' + O.dag + ' om ' + O.tijd, afhaal: v.moet && O.af, verzend: (v.moet && !O.af) || (her && s.stap), verzendKop: her ? 'Opnieuw verzenden' : 'Verzenden',
+        zonderLabel: !s.label[O.id], metLabel: !!s.label[O.id], vorm: VORMEN[s.vorm], code: '3SVOORBEELD' + O.id,
+        vormen: VORMEN.map((naam, n) => ({ naam, aan: s.vorm === n, kies: () => this.setState({ vorm: n }) })),
+        maakLabel: () => this.setState({ label: Object.assign({}, s.label, { [O.id]: true }) }), printLabel: zeg('Hier gaat straks het label naar de printer.'),
+        stuur: () => { this.setState({ open: '', stap: false, label: Object.assign({}, s.label, { [O.id]: false }) }); this.verplaats((x) => x.id === O.id, { st: O.af && !her ? 'ready' : 'shipped' }); this.zeg(O.klant + (O.af && !her ? ' krijgt een afhaalmail.' : ' krijgt een mail met de volgcode.')); },
+        feiten: [['Status', v.status], ['Levering', v.levering], ['E-mail', v.mail], ['Bestand', O.bestand], ['Uitvoering', v.lang], ['Totaal', v.prijs], ['Herkomst', O.via]].map((x) => ({ a: x[0], b: x[1] })),
+        knoppen: [['PDF downloaden', v.pdf], ['Inslag downloaden', v.inslag], ['Pakbon', v.pakbon], ['Factuur', zeg('Hier opent straks de factuur van ' + O.klant + '.')], ['Factuur mailen', zeg('Factuur opnieuw gemaild naar ' + v.mail + '.')], her ? ['Opnieuw verzenden', () => this.setState({ stap: true })] : ['Archiveren', () => { this.setState({ open: '' }); this.verplaats((x) => x.id === O.id, { arch: true }); this.zeg('Bestelling gearchiveerd.'); }]].map((x) => ({ naam: x[0], doe: x[1] }))
+      });
+    } else if (A) {
+      const d = cent(A.druk), p = cent(A.post);
+      pan = Object.assign(pan, A, {
+        isAanvraag: true, regel: A.st + ', ontvangen ' + A.dag, maat: A.mm + ', ' + A.p + " pagina's, " + A.q + '×', betaald: A.st === 'Betaald', formulier: A.st !== 'Betaald', zijVast: A.afw === 'boekje',
+        zetOms: veld('oms'), zetP: veld('p'), zetQ: veld('q'), zetZij: veld('zij'), zetDruk: veld('druk'), zetPost: veld('post'), zetBer: veld('ber'), zetAfw: (e) => zetA(e.target.value === 'boekje' ? { afw: 'boekje', zij: 'dubbel' } : { afw: 'los' }),
+        totaal: d === null || p === null ? 'Totaal: vul eerst een prijs in' : 'Totaal ' + eu(d + p) + ', bij afhalen ' + eu(d),
+        verstuurTekst: A.st === 'Nieuw' ? 'Verstuur prijsvoorstel' : 'Verstuur aangepast voorstel',
+        verstuur: () => { if (d === null || p === null) return this.zeg('Vul eerst een prijs in, bijvoorbeeld 45,00.'); this.setState({ aanvragen: s.aanvragen.map((a, i) => (i === s.av ? Object.assign({}, a, { st: 'Voorstel verstuurd' }) : a)), av: -1 }); this.zeg('Prijsvoorstel verstuurd naar ' + A.mail + '.'); },
+        pdf: zeg('Hier opent straks ' + A.bestand + '.'), archiveer: () => { this.setState({ aanvragen: s.aanvragen.filter((a, i) => i !== s.av), av: -1 }); this.zeg('Aanvraag gearchiveerd.'); }
+      });
+    }
+    const goed = s.bak.find((b) => !b.fout);
+    return {
+      toets: (e) => { if (e.key === 'Escape') this.setState({ open: '', stap: false, av: -1 }); }, stop: (e) => e.stopPropagation(),
+      menu, isBestellingen: s.scherm === 'bestellingen', isFinancieel: s.scherm === 'financieel', isAanvragen: s.scherm === 'aanvragen', isBackup: s.scherm === 'backup',
+      naarBestellingen: () => this.ga('bestellingen'), uitloggen: zeg('Hier log je straks uit.'),
+      tabs: TAB.map((t) => ({ naam: t[1], tel: s.orders.filter(F[t[0]]).length, aan: s.filter === t[0], vlak: s.filter === t[0] ? '#ffffff' : 'transparent', inkt: s.filter === t[0] ? '#1a1a2e' : '#ffffff', kies: () => this.setState({ filter: t[0], sel: {}, zeker: false, open: '', stap: false }) })),
+      titel: TITEL[s.filter], zoek: s.zoek, zetZoek: (e) => this.setState({ zoek: e.target.value }), orders: zicht.map(vol), leeg: zicht.length === 0, toonAlles: () => this.setState({ filter: 'actief', zoek: '' }),
+      wisselGeld: () => this.setState({ geldDicht: !s.geldDicht }), geldDicht: s.geldDicht, geldTekst: s.geldDicht ? 'Bedragen tonen' : 'Bedragen verbergen',
+      gekozenNiets: gek.length === 0, gekozenIets: gek.length > 0, kiesTekst: s.zeker ? 'Echt verwijderen? Dit kan niet terug.' : gek.length + ' geselecteerd', kiesNiets: () => this.setState({ sel: {}, zeker: false }),
+      alles: zicht.length > 0 && zicht.every(isSel), kiesAlles: () => { const uit = zicht.every(isSel), n = {}; if (!uit) zicht.forEach((o) => { n[o.id] = true; }); this.setState({ sel: n, zeker: false }); },
+      archiveerTekst: s.filter === 'archief' ? 'Terugzetten' : 'Archiveren', archiveer: () => { this.setState({ sel: {}, zeker: false }); this.verplaats(isSel, { arch: s.filter !== 'archief' }); this.zeg(s.filter === 'archief' ? 'Teruggezet.' : 'Gearchiveerd.'); },
+      verwijderTekst: s.zeker ? 'Ja, verwijderen' : 'Verwijderen', verwijder: () => { if (!s.zeker) return this.setState({ zeker: true }); this.setState({ orders: s.orders.filter((o) => !isSel(o)), sel: {}, zeker: false, open: '' }); this.zeg('Verwijderd.'); },
+      fin, jaren: [2026, 2025].map((j) => ({ jaar: j, aan: s.jaar === j, vlak: s.jaar === j ? '#ffffff' : 'transparent', inkt: s.jaar === j ? '#1a1a2e' : '#ffffff', kies: () => this.setState({ jaar: j }) })),
+      maanden: MND.map((n, m) => { const h = dit && FIN[m].length > 0, aan = dit && s.maand === m; return { kort: KORT[m], aan, kleur: aan ? '#d63447' : '#9db0dc', h: h ? Math.round(tot[m] / max * 170) : 2, bedrag: h ? eu(tot[m], true) : '', vlak: aan ? '#ffffff' : 'transparent', inkt: aan ? '#1a1a2e' : '#ffffff', label: n + (h ? ', ' + eu(tot[m], true) : ', geen bestellingen'), kies: naar(m) }; }),
+      overzicht: MND.map((n, m) => m).filter((m) => FIN[m].length).reverse().map((m) => Object.assign(rijM(m), { naam: hoofd(MND[m]), vlak: s.maand === m ? '#e8edf6' : 'transparent', kies: () => { naar(m)(); window.scrollTo(0, 0); }, knop: op(() => { naar(m)(); window.scrollTo(0, 0); }) })),
+      jaar: { n: nJ, bruto: eu(sm(FIN.map(som))), credit: '− ' + eu(sm(CREDIT)), omzet: eu(sm(tot)), mollie: '− ' + eu(nJ * 39), netto: eu(sm(tot) - nJ * 39) },
+      aanvragen: s.aanvragen.map((a, i) => { const n = a.st === 'Nieuw', d = cent(a.druk), p = cent(a.post), open = () => this.setState({ av: i, open: '' }); return Object.assign({}, a, { maat: a.mm, prijs: n || d === null ? '' : eu(d + (p || 0)), inkt: { 'Nieuw': '#b91c1c', 'Betaald': '#166534', 'Verlopen': '#565b6b' }[a.st] || '#1a1a2e', vlak: s.av === i ? '#e8edf6' : 'transparent', klas: n ? 'blauw' : 'wit', knopVlak: n ? '#16264d' : '#ffffff', knopInkt: n ? '#ffffff' : '#1a1a2e', knopTekst: n ? 'Prijs invullen' : 'Openen', open, knop: op(open) }); }),
+      bak: {
+        laatste: goed.dag + ', ' + goed.mb + ' MB', knop: s.bezig ? 'Bezig met de back-up' : 'Nu een back-up maken', getest: s.getest, test: () => this.setState({ getest: !s.getest }),
+        maak: () => { if (s.bezig) return; this.setState({ bezig: true }); this.straks(() => { this.setState((q) => ({ bezig: false, bak: [{ dag: '23 dec, zojuist', fout: false, mb: 157, door: 'Jij' }].concat(q.bak).slice(0, 14) })); this.zeg('De back-up staat in Dropbox.'); }, 1500); },
+        lijst: s.bak.map((b) => ({ dag: b.dag, uit: b.fout ? 'Mislukt' : 'Gelukt', inkt: b.fout ? '#b91c1c' : '#166534', mb: b.fout ? '' : b.mb + ' MB', door: b.door, noot: b.fout ? 'Dropbox gaf geen antwoord' : '' }))
+      },
+      paneel: !!O || !!A, pan, sluit: () => this.setState({ open: '', stap: false, av: -1 }), melding: s.melding,
+      opnieuw: () => { this.klok.forEach(clearTimeout); this.setState(begin()); if (typeof window !== 'undefined') window.scrollTo(0, 0); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -10,123 +10,126 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     @include('admin.partials.stijl')
     <style>
-        .tabs { display: flex; gap: 4px; margin-right: auto; }
-        .tabs a { padding: 7px 15px; border-radius: 99px; font-size: 14px; font-weight: 600; text-decoration: none; }
-        .tabs a:hover { background: var(--papier); }
-        .tabs a.active { background: var(--inkt); color: white; }
-        .money-toggle { background: white; border: 1px solid var(--lijn); color: var(--inkt); padding: 7px 13px; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-        .money-toggle:hover { background: var(--papier); }
-        .money-toggle[aria-pressed="true"] { background: var(--inkt); color: white; border-color: var(--inkt); }
+        .money { white-space: nowrap; }
         .hide-money .money { filter: blur(7px); user-select: none; }
 
-        .bulk-bar { display: none; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 22px; background: var(--inkt); color: white; font-size: 14px; }
-        .bulk-bar.active { display: flex; }
-        .bulk-bar .count { font-weight: 800; font-size: 18px; }
+        /* Filters in de blauwe balk */
+        .filterbalk { background: var(--blauw); padding: 12px var(--marge) 0; }
+        .filters { display: flex; flex-wrap: wrap; max-width: var(--breed); margin: 0 auto; }
+        .filters a { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 0 24px 0 18px; border-radius: 6px 6px 0 0; color: #fff; font-weight: 600; line-height: 1.2; text-decoration: none; transition: background .15s; }
+        .filters a:hover { background: var(--blauw-licht); }
+        .filters a[aria-current] { background: #fff; color: var(--inkt); }
+        .filters a:focus-visible { outline-color: #fff; outline-offset: -4px; }
+        .filters a[aria-current]:focus-visible { outline-color: #0369a1; }
+        .filters b { font-size: 34px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
 
-        /* Rijen: geel is afhalen, cyaan is verzenden; vol zolang er iets moet gebeuren, licht als het klaar is */
-        .orders th, .orders td { padding-left: 10px; padding-right: 10px; white-space: nowrap; }
-        .orders th { padding-top: 6px; padding-bottom: 8px; }
-        .orders tbody td { padding-top: 12px; padding-bottom: 12px; vertical-align: middle; border-top: 5px solid white; }
-        .orders .verzenden { --ticket: var(--cyaan); }
-        .orders .afhalen { --ticket: var(--geel); }
-        .orders .verzenden.klaar { --ticket: #a9e0f5; }
-        .orders .afhalen.klaar { --ticket: #ffeb9c; }
-        .orders tbody .verzenden td { background: var(--cyaan-licht); }
-        .orders tbody .afhalen td { background: var(--geel-licht); }
-        .orders tbody .verzenden.klaar td { background: #f3fbfe; }
-        .orders tbody .afhalen.klaar td { background: #fffcef; }
-        .orders tbody .verzenden:hover td { background: #c9edfb; }
-        .orders tbody .afhalen:hover td { background: #ffeea0; }
-        .orders .checkbox-cell { width: 44px; padding-left: 18px; text-align: center; }
-        .checkbox-cell input { width: 18px; height: 18px; cursor: pointer; accent-color: var(--rood); vertical-align: middle; }
+        /* Titel, of de acties voor de geselecteerde bestellingen */
+        .werkbalk { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-height: 46px; margin: 18px 0 8px; }
+        .werkbalk h1, .bulk-bar { margin-right: auto; }
+        .bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .bulk-bar strong { margin-right: 8px; font-size: 17px; }
+        .linkknop { min-height: 44px; padding: 0 10px; border: 0; background: none; text-decoration: underline; cursor: pointer; }
+        .linkknop:hover { color: var(--rood); }
+        .zoek { display: flex; align-items: center; gap: 14px; }
+        .zoek label { font-weight: 600; }
+        .zoekveld { display: flex; }
+        .zoekveld .veld { width: 220px; border-radius: 6px 0 0 6px; }
+        .zoekveld .btn { width: 46px; padding: 0; border-left: 0; border-radius: 0 6px 6px 0; }
+        .gevonden { margin-bottom: 8px; }
 
-        /* Bestelnummer als ticket met scheurrand */
-        .orders tbody td.ticket-cell { width: 122px; height: 1px; padding: 0 8px 0 0; }
-        .ticket { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 5px; height: 100%; min-height: 96px; padding: 10px 12px; background: var(--ticket); }
-        .ticket::after { content: ""; position: absolute; top: 0; bottom: 0; right: -5px; width: 10px; background: radial-gradient(circle at 5px 6px, var(--ticket) 0 3.6px, transparent 4px) 0 0 / 10px 12px; }
-        .ticket-soort { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; }
-        .ticket-soort svg { width: 19px; height: 19px; flex: none; }
-        .order-number { font-family: 'DM Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 500; line-height: 1.3; }
-
-        .orders td.customer { white-space: normal; min-width: 180px; max-width: 220px; overflow-wrap: anywhere; }
-        .customer-name { font-size: 15px; font-weight: 700; }
-        .customer-email, .file-meta { font-size: 12.5px; color: var(--grijs); }
-        .orders td.file-info { white-space: normal; max-width: 240px; }
-        .file-name { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .maatwerk-badge { display: inline-block; padding: 1px 8px; border-radius: 99px; background: #6d28d9; color: white; font-size: 11px; font-weight: 700; margin-right: 4px; }
-        .price > .money { font-size: 19px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-        .mollie-fee { font-size: 11.5px; color: var(--grijs); }
-        .date { color: var(--grijs); }
-
-        .status { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 700; background: white; box-shadow: inset 0 0 0 1px rgba(23,23,43,.14); }
-        .status::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #8b8a96; }
-        .status.paid { background: var(--rood); color: white; box-shadow: none; }
-        .status.paid::before { background: white; animation: puls 1.8s infinite; }
-        .status.processing { background: var(--inkt); color: white; box-shadow: none; }
-        .status.processing::before { background: var(--geel); }
-        .status.shipped::before { background: #1f9d57; }
+        /* Lijst */
+        .orders { min-width: 1240px; }
+        .orders tbody tr { cursor: pointer; }
+        .orders tbody tr:hover td { background: var(--hover); }
+        .orders tbody tr.gekozen td { background: var(--gekozen); }
+        .orders td small { display: block; color: var(--grijs); font-size: 13px; }
+        .orders .kies { width: 44px; padding: 0; }
+        .kies label { display: flex; align-items: center; justify-content: center; min-height: 44px; cursor: pointer; }
+        .kies input { width: 18px; height: 18px; accent-color: var(--blauw); cursor: pointer; }
+        .levering { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+        .levering svg { flex: none; }
+        .soort { color: var(--grijs); }
+        .orders tbody .te-doen .soort.afhalen { background: var(--afhalen); color: var(--afhalen-inkt); }
+        .orders tbody .te-doen .soort.verzenden { background: var(--verzenden); color: var(--verzenden-inkt); }
+        .klant { max-width: 240px; overflow-wrap: anywhere; }
+        .klant a { font-size: 16px; font-weight: 700; text-decoration: none; }
+        .klant a:hover { text-decoration: underline; }
+        .bestand { max-width: 290px; overflow-wrap: anywhere; }
+        .bestand span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; }
+        .besteld, .prijs { white-space: nowrap; }
+        .prijs { text-align: right; font-weight: 700; }
+        .status { font-weight: 600; }
+        .status.shipped, .status.delivered { color: var(--goed); }
         .status.cancelled { color: var(--rood-diep); }
-        .status.cancelled::before { background: var(--rood-diep); }
-        a.status { text-decoration: none; }
-        a.status:hover { text-decoration: underline; }
-        @keyframes puls { from { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } to { box-shadow: 0 0 0 8px rgba(255,255,255,0); } }
-        .shipment-history { margin-top: 5px; max-width: 124px; white-space: normal; font-size: 11.5px; color: var(--grijs); }
-        .shipment-entry + .shipment-entry { margin-top: 4px; }
-        .shipment-title, .shipment-links { display: block; }
-        .unconfirmed-badge, .refund-badge { display: inline-block; margin-top: 5px; padding: 3px 9px; border-radius: 10px; font-size: 11.5px; font-weight: 700; white-space: normal; max-width: 130px; }
-        .unconfirmed-badge { background: #ff9f1c; }
-        .refund-badge { background: #ffd9dc; color: #7d101b; max-width: none; white-space: nowrap; }
+        .documenten span { display: inline-flex; border: 1px solid var(--rand); border-radius: 6px; font-size: 14px; font-weight: 600; }
+        .documenten a { display: flex; align-items: center; min-height: 38px; padding: 0 9px; text-decoration: none; transition: background .15s; }
+        .documenten a + a { border-left: 1px solid #c3c9d4; }
+        .documenten a:hover { background: var(--blauw); color: #fff; }
+        .documenten a:first-child { border-radius: 5px 0 0 5px; }
+        .documenten a:last-child { border-radius: 0 5px 5px 0; }
+        .documenten a:only-child { border-radius: 5px; }
+        .volgende .btn { min-height: 40px; padding: 6px 14px; white-space: nowrap; }
+        .volgende > a:not(.btn) { display: inline-block; padding: 9px 0; font-weight: 600; }
+        .volgende .waarschuwing { display: block; margin-top: 4px; padding: 3px 8px; border-radius: 4px; background: #fef3c7; color: #713f12; font-size: 13px; }
 
-        .actions-grid { display: flex; flex-wrap: wrap; gap: 5px; width: 246px; }
-        .actions-grid form { display: contents; }
-        .actions-grid .btn { padding: 7px 8px; gap: 5px; border-radius: 9px; font-size: 12px; }
-        .actions-grid .btn svg { width: 15px; height: 15px; }
-        .btn-nieuw { border-style: dashed; border-color: #92909b; }
-        .afhalen .btn-success { background: var(--geel); border-color: var(--geel); }
-        .klaar .btn-primary { background: white; border-color: var(--lijn); color: var(--inkt); }
+        .toelichting { display: block; margin-top: 2px; color: var(--grijs); font-size: 13px; font-weight: 400; }
+        .toelichting summary { cursor: pointer; }
+        .regel-links { display: flex; gap: 16px; }
+        .paneel-knoppen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .paneel-knoppen .btn { width: 100%; min-height: 46px; justify-content: flex-start; overflow-wrap: anywhere; }
+        .paneel-knoppen .breed { grid-column: 1 / -1; }
 
-        .pagination { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 20px; }
-        .pagination a, .pagination span { padding: 8px 14px; border-radius: 99px; font-size: 14px; font-weight: 600; text-decoration: none; }
-        .pagination a:hover { background: var(--papier); }
-        .pagination span { color: var(--grijs); }
-        .pagination .current { background: var(--inkt); color: white; }
-        .empty-state { text-align: center; padding: 64px 32px; color: var(--grijs); }
-        .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; color: var(--rood); }
-
-        /* Verzendvenster */
-        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(23,23,43,.72); z-index: 1000; align-items: center; justify-content: center; padding: 14px; }
-        .modal-overlay.active { display: flex; }
-        .modal { background: white; border-radius: 20px; border-top: 10px solid var(--cyaan); padding: 26px 30px 30px; width: 100%; max-width: 440px; max-height: 94vh; overflow-y: auto; box-shadow: 0 30px 60px -10px rgba(0,0,0,.5); }
-        .modal-overlay.active .modal { animation: op .25s cubic-bezier(.2,.9,.25,1); }
-        @keyframes op { from { transform: translateY(18px); opacity: 0; } }
-        .modal h3 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin-bottom: 16px; }
-        .modal .form-group { margin-bottom: 16px; }
-        .modal label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
-        .modal input, .modal select, .modal textarea { width: 100%; padding: 10px 14px; border: 2px solid var(--lijn); border-radius: 10px; font-family: inherit; font-size: 15px; }
-        .modal textarea { font-size: 14px; line-height: 1.5; resize: vertical; }
-        .modal input:focus, .modal select:focus, .modal textarea:focus { outline: none; border-color: var(--cyaan); }
-        .modal input[readonly] { background: var(--papier); }
-        .modal [hidden] { display: none !important; }
-        .modal.wide { max-width: 520px; }
-        .modal .choice { display: flex; flex-wrap: wrap; gap: 8px; }
-        .modal .choice label { flex: 1; display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border: 2px solid var(--lijn); border-radius: 10px; cursor: pointer; }
-        .modal .choice input { width: auto; accent-color: var(--inkt); }
-        .modal .choice label:has(input:checked) { border-color: var(--cyaan); background: var(--cyaan-licht); }
-        .postnl-section { border-bottom: 2px dotted #cfcdc5; padding-bottom: 16px; margin-bottom: 16px; }
-        .reship-section { border-bottom: 2px dotted #cfcdc5; padding-bottom: 8px; margin-bottom: 16px; }
-        .reship-section .choice label { flex: 1 1 45%; font-size: 13px; padding: 8px 10px; }
-        .sandbox-badge { font-size: 11px; background: var(--geel); border-radius: 5px; padding: 2px 6px; vertical-align: middle; }
-        .label-frame { width: 100%; height: max(320px, 48vh); border: 1px solid var(--lijn); border-radius: 10px; margin: 12px 0; }
-        .label-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-        .label-tools a, .manual-link { font-size: 13px; }
-        .field-hint { font-size: 12px; color: var(--grijs); margin-top: 4px; }
-        .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
-        .modal-actions .btn { flex: 1; justify-content: center; }
+        .stap { margin-bottom: 24px; padding: 18px; border-radius: 6px; }
+        .stap h3 { margin-bottom: 8px; }
+        .stap p { margin-bottom: 14px; overflow-wrap: anywhere; }
+        .stap-afhalen { background: var(--afhalen); }
+        .stap-verzenden { background: var(--verzenden); }
+        .stap .btn { min-height: 48px; }
+        .stap fieldset, .stap .groep { margin-bottom: 14px; border: 0; }
+        .stap legend, .stap .groep > label { margin-bottom: 4px; font-weight: 700; }
+        .stap .groep > label { display: block; }
+        .keuze { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 16px; cursor: pointer; }
+        .keuze input { flex: none; width: 20px; height: 20px; accent-color: var(--blauw); }
+        .sandbox-badge { padding: 2px 6px; border-radius: 4px; background: #fef3c7; color: #713f12; font-size: 12px; }
+        .label-frame { display: block; width: 100%; height: max(320px, 44vh); margin-bottom: 10px; border: 1px solid var(--rand); border-radius: 6px; background: #fff; }
+        .label-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 14px; }
+        .field-hint { margin-top: 4px; color: var(--grijs); font-size: 13px; }
+        .stap .actions { margin-top: 14px; }
+        .stap .alert { margin: 10px 0 0; }
 
         @media (max-width: 1340px) {
+            .orders { min-width: 1120px; }
             .orders th, .orders td { padding-left: 7px; padding-right: 7px; }
-            .orders td.customer { min-width: 165px; }
-            .orders td.file-info { max-width: 205px; }
+            .klant a { font-size: 15px; }
+            .volgende .btn { padding: 6px 10px; }
+        }
+        @media (max-width: 900px) {
+            /* Elke bestelling een blokje onder elkaar in plaats van een brede tabel */
+            .orders { display: block; min-width: 0; }
+            .orders thead { display: none; }
+            .orders tbody { display: block; border-top: 2px solid var(--blauw); }
+            .orders tbody tr { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; border-bottom: 1px solid var(--lijn); padding-bottom: 12px; }
+            .orders td { padding: 3px 0; border: 0; max-width: none; }
+            .orders .kies { grid-row: 1; }
+            .orders .soort { grid-row: 1; justify-self: start; align-self: center; padding: 4px 10px 4px 8px; border-radius: 6px; }
+            .orders .prijs { grid-row: 1; align-self: center; }
+            .orders .klant, .orders .bestand, .orders .documenten, .orders .volgende { grid-column: 2 / -1; }
+            .orders .besteld { grid-column: 2; }
+            .orders .status { text-align: right; }
+            .orders tbody tr:hover td { background: none; }
+            .orders tbody tr.gekozen { background: var(--gekozen); }
+            .orders tbody tr.gekozen td { background: none; }
+            .orders .volgende:empty { display: none; }
+        }
+        @media (max-width: 700px) {
+            .filterbalk { padding: 8px 8px 0; }
+            .filters { display: grid; grid-template-columns: repeat(3, 1fr); }
+            .filters a { flex-direction: column; justify-content: center; gap: 2px; min-height: 62px; padding: 6px 4px; border-radius: 6px; font-size: 13px; text-align: center; }
+            .filters b { font-size: 24px; }
+            .filterbalk { padding-bottom: 8px; }
+            .werkbalk .zoek, .zoekveld { flex: 1 1 100%; }
+            .zoek label { position: absolute; clip-path: inset(50%); }
+            .zoekveld .veld { width: 100%; }
         }
     </style>
     <script>
@@ -134,502 +137,403 @@
         if (localStorage.getItem('pmp-admin-hide-money') === '1') document.documentElement.classList.add('hide-money');
     </script>
 </head>
-<body>
-    @include('admin.partials.kop', ['titel' => $archive ? 'Archief' : 'Bestellingen', 'actief' => 'orders'])
+@php
+    $statusTekst = fn ($order) => match ($order->status) {
+        'pending' => 'In afwachting',
+        'paid' => 'Betaald',
+        'processing' => 'In productie',
+        // In de database is dit gewoon 'shipped'
+        'shipped' => $order->delivery_type === 'pickup' ? 'Klaar voor afhalen' : 'Verzonden',
+        'delivered' => 'Afgeleverd',
+        'cancelled' => 'Geannuleerd',
+        default => $order->status,
+    };
 
-    <div class="container">
+    // Per bestelling wat het verzendformulier nodig heeft: de eerste keer verzenden of opnieuw
+    $zendingen = [];
+    foreach ($orders as $order) {
+        $pakket = $postnlEnabled && \App\Services\PostNLService::supports($order);
+        if ($order->status === 'paid' && !$order->archived_at && $order->delivery_type !== 'pickup') {
+            $zendingen[$order->order_number] = [
+                'orderNumber' => $order->order_number,
+                'customer' => $order->customer_name,
+                'postnl' => $pakket,
+                'product' => $order->postnl_product ?? \App\Services\PostNLService::defaultProduct($order),
+                'barcode' => $order->postnl_barcode,
+                'labelUrl' => $pakket && $order->postnl_label_path ? route('admin.order.label', $order->order_number) : null,
+            ];
+        } elseif ($order->canReship()) {
+            $klaargezet = $order->shipments->first(fn ($s) => !$s->shipped_at);
+            $zendingen[$order->order_number] = [
+                'orderNumber' => $order->order_number,
+                'reship' => true,
+                'pickup' => $order->delivery_type === 'pickup',
+                'postnl' => $pakket,
+                'product' => $klaargezet?->postnl_product ?? $order->postnl_product ?? \App\Services\PostNLService::defaultProduct($order),
+                'barcode' => $klaargezet?->track_trace,
+                'labelUrl' => $klaargezet?->postnl_label_path ? route('admin.order.shipment.label', [$order->order_number, $klaargezet->sequence]) : null,
+                'sequence' => $klaargezet?->sequence ?? max(1, (int) $order->shipments->max('sequence')) + 1,
+                'customer' => $order->customer_name,
+            ];
+        }
+    }
+@endphp
+<body>
+    @include('admin.partials.kop', ['actief' => 'orders'])
+
+    <div class="filterbalk">
+        <nav class="filters" aria-label="Filter">
+            @foreach($filters as $sleutel => $naam)
+                <a href="{{ route('admin.orders', ['filter' => $sleutel]) }}" aria-label="{{ $naam }} ({{ $counts[$sleutel] }})" @if($filter === $sleutel) aria-current="true" @endif><b>{{ $counts[$sleutel] }}</b> {{ $naam }}</a>
+            @endforeach
+        </nav>
+    </div>
+
+    <main class="container">
+        <div class="werkbalk">
+            <h1 id="titel">{{ $filter === 'alle' ? 'Bestellingen' : $filters[$filter] }}</h1>
+            <div class="bulk-bar" id="bulkBar" hidden>
+                <strong><span id="selectedCount" aria-live="polite">0</span> geselecteerd</strong>
+                @if($archive)
+                    <button type="button" class="btn" onclick="confirmBulkUnarchive()">Terugzetten</button>
+                @else
+                    <button type="button" class="btn" onclick="confirmBulkArchive()">Archiveren</button>
+                @endif
+                <button type="button" class="btn btn-danger" onclick="confirmBulkDelete()">Verwijderen</button>
+                <button type="button" class="linkknop" onclick="clearSelection()">Annuleren</button>
+            </div>
+            <form class="zoek" method="GET" action="{{ route('admin.orders') }}" role="search">
+                <input type="hidden" name="filter" value="{{ $filter }}">
+                <label for="zoek">Zoeken</label>
+                <span class="zoekveld">
+                    <input class="veld" id="zoek" type="search" name="zoek" value="{{ $search }}" maxlength="100" placeholder="Klant, bestand of nummer">
+                    <button type="submit" class="btn" aria-label="Zoek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5.5 5.5"/></svg></button>
+                </span>
+            </form>
+            <button type="button" class="btn" id="moneyToggle" aria-pressed="false" onclick="toggleMoney()">Bedragen verbergen</button>
+        </div>
+
         @if(session('success'))
-            <div class="alert alert-success">{{ session('success') }}</div>
+            <div class="alert alert-success" role="status">{{ session('success') }}</div>
         @endif
         @if(session('error'))
-            <div class="alert alert-error">{{ session('error') }}</div>
+            <div class="alert alert-error" role="alert">{{ session('error') }}</div>
         @endif
         @if($errors->any())
-            <div class="alert alert-error">{{ $errors->first() }}</div>
+            <div class="alert alert-error" role="alert">{{ $errors->first() }}</div>
         @endif
         @include('admin.partials.backup-notice')
 
-        <div class="stats">
-            <div class="stat-card rood">
-                <div class="label">Te printen</div>
-                <div class="value">{{ $toPrintCount }}</div>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 9V2h12v7M6 18H2V9h20v9h-4M6 14h12v8H6z"/></svg>
-            </div>
-            <div class="stat-card cyaan">
-                <div class="label">Verzonden vandaag</div>
-                <div class="value">{{ $shippedTodayCount }}</div>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 4h14v12H1zM15 8h4l4 4v4h-8z"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/></svg>
-            </div>
-            <div class="stat-card">
-                <div class="label">Nieuwe aanvragen</div>
-                <div class="value">{{ $newQuoteCount }}</div>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 4h20v16H2zM2 5l10 8 10-8"/></svg>
-            </div>
-            <div class="stat-card inkt">
-                <div class="label">Actieve bestellingen</div>
-                <div class="value">{{ $activeCount }}</div>
-            </div>
-        </div>
+        @if($search !== '' && $orders->isNotEmpty())
+            <p class="gevonden">{{ $orders->total() }} gevonden voor "{{ $search }}". <a href="{{ route('admin.orders', ['filter' => $filter]) }}">Zoekopdracht wissen</a></p>
+        @endif
 
-        <div class="card">
-            <div class="card-header">
-                <h2>{{ $archive ? 'Archief' : 'Bestellingen' }}</h2>
-                <nav class="tabs">
-                    <a href="{{ route('admin.orders') }}" class="{{ $archive ? '' : 'active' }}">Actief ({{ $activeCount }})</a>
-                    <a href="{{ route('admin.orders', ['archief' => 1]) }}" class="{{ $archive ? 'active' : '' }}">Archief ({{ $archivedCount }})</a>
-                </nav>
-                <button type="button" class="money-toggle" id="moneyToggle" aria-pressed="false" onclick="toggleMoney()">Bedragen verbergen</button>
-            </div>
-
-            @if($orders->count() > 0)
-                <div class="bulk-bar" id="bulkBar">
-                    <span><span class="count" id="selectedCount">0</span> geselecteerd</span>
-                    @if($archive)
-                        <button type="button" class="btn btn-secondary" onclick="confirmBulkUnarchive()">Terugzetten</button>
-                    @else
-                        <button type="button" class="btn btn-archive" onclick="confirmBulkArchive()">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;">
-                                <polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/>
-                            </svg>
-                            Archiveren
-                        </button>
-                    @endif
-                    <button type="button" class="btn btn-danger" onclick="confirmBulkDelete()">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;">
-                            <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                        </svg>
-                        Verwijderen
-                    </button>
-                    <button type="button" class="btn btn-secondary" onclick="clearSelection()">Annuleren</button>
-                </div>
-                {{-- Bewust leeg: de checkboxes horen er via form="bulkForm" bij. Een
-                     formulier om de tabel heen zou de formulieren in de rijen opslokken.
-                     De knop in de balk kiest de actie (verwijderen, archiveren, terugzetten). --}}
-                <form id="bulkForm" method="POST" action="{{ route('admin.orders.bulk-delete') }}">
-                    @csrf
-                </form>
-                <div class="table-wrap">
-                <table class="orders">
-                    <thead>
-                        <tr>
-                            <th class="checkbox-cell"><input type="checkbox" id="selectAll" onclick="toggleAll(this)"></th>
-                            <th>Bestelnr.</th>
-                            <th>Klant</th>
-                            <th>Bestand</th>
-                            <th>Totaal</th>
-                            <th>Status</th>
-                            <th>Datum</th>
-                            <th>Acties</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($orders as $order)
-                            @php $isPickup = $order->delivery_type === 'pickup'; @endphp
-                            <tr @class(['afhalen' => $isPickup, 'verzenden' => !$isPickup, 'klaar' => !in_array($order->status, ['paid', 'processing'], true)])>
-                                <td class="checkbox-cell">
-                                    <input type="checkbox" form="bulkForm" name="order_numbers[]" value="{{ $order->order_number }}" class="order-checkbox" onchange="updateBulkBar()">
-                                </td>
-                                <td class="ticket-cell">
-                                    <div class="ticket">
-                                        <span class="ticket-soort">
-                                            @if($isPickup)
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 9l1.5-6h15L21 9M4 11v10h16V11M9 21v-6h6v6"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0z"/></svg>
-                                                Afhalen
-                                            @else
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M1 4h14v12H1zM15 8h4l4 4v4h-8z"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/></svg>
-                                                Verzenden
-                                            @endif
-                                        </span>
-                                        <span class="order-number" title="{{ $order->order_number }}">{!! collect(explode('-', $order->order_number))->map(fn ($part) => e($part))->join('<br>') !!}</span>
-                                    </div>
-                                </td>
-                                <td class="customer">
-                                    <div class="customer-name">{{ $order->customer_name }}</div>
-                                    <div class="customer-email">{{ $order->customer_email }}</div>
-                                    @php $herkomst = $order->attribution; @endphp
-                                    <div class="customer-email" data-herkomst="{{ $herkomst['basis'] }}"
-                                         style="color: {{ $herkomst['basis'] === 'onbekend' ? '#5f5e6b' : '#4342b8' }};"
-                                         title="{{ $herkomst['raw'] ? collect($herkomst['raw'])->map(fn ($v, $k) => $k . '=' . $v)->implode("\n") : 'Geen herkomstgegevens vastgelegd' }}">
-                                        {{ $herkomst['label'] }}@if($herkomst['landing_page']) · instap {{ $herkomst['landing_page'] }}@endif
-                                        @foreach($herkomst['notes'] as $note)
-                                            <br><span style="font-size: 0.9em; color: #5f5e6b;">{{ $note }}</span>
-                                        @endforeach
-                                    </div>
-                                </td>
-                                <td class="file-info">
-                                    <span class="file-name" title="{{ $order->pdf_original_name }}">{{ $order->pdf_original_name }}</span>
-                                    @if($order->isCustomQuote())
-                                        <div class="file-meta"><span class="maatwerk-badge">Maatwerk</span> {{ $order->custom_description }}</div>
-                                    @endif
-                                    <div class="file-meta">
-                                        {{ $order->format_label }} • {{ $order->bleed_label }} • {{ $order->pages_label }} pag. • {{ $order->quantity ?? 1 }}× •
-                                        @if($order->binding_type === 'booklet')
-                                            Geniet
-                                        @else
-                                            Losbladig {{ $order->print_side === 'double' ? '(2-z)' : '(1-z)' }}
-                                        @endif
-                                    </div>
-                                </td>
-                                <td class="price">
-                                    <span class="money">€ {{ number_format($order->price_total / 100, 2, ',', '.') }}</span>
-                                    @if(session('admin_role') !== 'owner')
-                                    @elseif($order->mollie_fee !== null)
-                                        @php $refundFee = (int) $order->creditNotes->sum('mollie_fee'); @endphp
-                                        <br><small class="mollie-fee" title="Mollie-transactiekosten incl. btw, ingehouden op de balance: betaling € {{ number_format($order->mollie_fee / 100, 2, ',', '.') }}{{ $refundFee > 0 ? ' + terugstorting € ' . number_format($refundFee / 100, 2, ',', '.') : '' }}">Mollie − {{ $order->formatted_mollie_fee }}</small>
-                                    @elseif($order->isPaid() && $order->mollie_payment_id)
-                                        <br><small class="mollie-fee" title="Nog niet opgehaald; wordt dagelijks bijgewerkt via mollie:sync-fees">Mollie-kosten volgen</small>
-                                    @endif
-                                </td>
-                                <td>
-                                    @php $trackUrl = in_array($order->status, ['shipped', 'delivered'], true) ? $order->trackTraceUrl() : null; @endphp
-                                    <{{ $trackUrl ? 'a' : 'span' }} class="status {{ $order->status }}"@if($trackUrl) href="{{ $trackUrl }}" target="_blank" rel="noopener" title="Volgen bij PostNL: {{ $order->latest_track_trace }}"@endif>
-                                        @switch($order->status)
-                                            @case('pending') In afwachting @break
-                                            @case('paid') Betaald @break
-                                            @case('processing') In productie @break
-                                            @case('shipped') Verzonden @break
-                                            @case('delivered') Afgeleverd @break
-                                            @case('cancelled') Geannuleerd @break
-                                            @default {{ $order->status }}
-                                        @endswitch
-                                    </{{ $trackUrl ? 'a' : 'span' }}>
-                                    @php $extraShipments = $order->shipments->filter(fn ($s) => $s->isReship() && $s->shipped_at); @endphp
-                                    @if($extraShipments->isNotEmpty())
-                                        <div class="shipment-history">
-                                            @foreach($extraShipments as $shipment)
-                                                <div class="shipment-entry">
-                                                    <span class="shipment-title">{{ $shipment->title }} · {{ $shipment->shipped_at->format('d-m') }}</span>
-                                                    <span class="shipment-links">
-                                                    @if($shipment->track_trace && $order->trackTraceUrl($shipment->track_trace))
-                                                        <a href="{{ $order->trackTraceUrl($shipment->track_trace) }}" target="_blank" rel="noopener">volgen</a> ·
-                                                    @endif
-                                                    @if($shipment->postnl_label_path)
-                                                        <a href="{{ route('admin.order.shipment.label', [$order->order_number, $shipment->sequence]) }}" target="_blank">label</a> ·
-                                                    @endif
-                                                    <a href="/admin/orders/{{ $order->order_number }}/pakbon?zending={{ $shipment->sequence }}" target="_blank">pakbon</a>
-                                                    </span>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    @endif
-                                    @if($order->hasUnconfirmedLabel())
-                                        <br><span class="unconfirmed-badge" title="Het PostNL-label bestaat, maar de verzending is niet bevestigd. Klik op {{ $order->canReship() ? 'Opnieuw verzenden' : 'Verzenden' }} en bevestig; dan krijgt de klant de verzendmail.">Label gemaakt, niet bevestigd</span>
-                                    @endif
-                                    @if($order->creditNotes->isNotEmpty())
-                                        <br><span class="refund-badge" title="{{ $order->creditNotes->pluck('credit_number')->join(', ') }}">Terugbetaald <span class="money">€ {{ number_format($order->refunded_amount / 100, 2, ',', '.') }}</span></span>
-                                    @endif
-                                </td>
-                                <td class="date">
-                                    {{ $order->created_at->format('d-m-Y') }}<br>
-                                    <small>{{ $order->created_at->format('H:i') }}</small>
-                                </td>
-                                <td>
-                                    <div class="actions-grid">
-                                    @if($order->pdf_path)
-                                        <a href="/admin/orders/{{ $order->order_number }}/pdf" class="btn btn-secondary" title="Download originele PDF">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                                                <polyline points="7 10 12 15 17 10"/>
-                                                <line x1="12" y1="15" x2="12" y2="3"/>
-                                            </svg>
-                                            PDF
-                                        </a>
-                                    @endif
-                                    @if($order->pdf_path && $order->status !== 'pending' && $order->status !== 'cancelled')
-                                        <a href="/admin/orders/{{ $order->order_number }}/imposed" class="btn btn-primary" title="Download inslag PDF (drukklaar)">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                                                <line x1="12" y1="3" x2="12" y2="21"/>
-                                            </svg>
-                                            Inslag
-                                        </a>
-                                    @endif
-                                    <a href="/admin/orders/{{ $order->order_number }}/pakbon" class="btn btn-secondary" target="_blank" title="Pakbon">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                            <polyline points="14 2 14 8 20 8"/>
-                                            <line x1="16" y1="13" x2="8" y2="13"/>
-                                            <line x1="16" y1="17" x2="8" y2="17"/>
-                                            <polyline points="10 9 9 9 8 9"/>
-                                        </svg>
-                                        Pakbon
-                                    </a>
-                                    @if($order->isPaid())
-                                        @php $invoice = \App\Models\Invoice::where('order_id', $order->id)->first(); @endphp
-                                        @if($invoice)
-                                            <a href="/admin/orders/{{ $order->order_number }}/invoice" class="btn btn-secondary" target="_blank" title="Download factuur {{ $invoice->invoice_number }}">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                                    <polyline points="14 2 14 8 20 8"/>
-                                                    <line x1="9" y1="15" x2="15" y2="15"/>
-                                                </svg>
-                                                Factuur
-                                            </a>
-                                            <button type="button" class="btn btn-secondary" onclick="resendInvoice('{{ $order->order_number }}', '{{ $invoice->invoice_number }}', '{{ $order->customer_email }}')" title="Factuur nogmaals mailen naar {{ $order->customer_email }}">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                    <line x1="22" y1="2" x2="11" y2="13"/>
-                                                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                                                </svg>
-                                            </button>
-                                        @else
-                                            <button type="button" class="btn btn-secondary btn-nieuw" onclick="createInvoice('{{ $order->order_number }}')" title="Factuur aanmaken voor deze bestelling">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                                    <polyline points="14 2 14 8 20 8"/>
-                                                    <line x1="12" y1="11" x2="12" y2="17"/>
-                                                    <line x1="9" y1="14" x2="15" y2="14"/>
-                                                </svg>
-                                                + Factuur
-                                            </button>
-                                        @endif
-                                    @endif
-                                    @foreach($order->creditNotes as $creditNote)
-                                        <a href="/admin/credit-notes/{{ $creditNote->credit_number }}" class="btn btn-secondary" target="_blank" title="Download creditnota {{ $creditNote->credit_number }} ({{ $creditNote->formatted_total }})">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                                <polyline points="14 2 14 8 20 8"/>
-                                                <line x1="9" y1="15" x2="15" y2="15"/>
-                                            </svg>
-                                            Creditnota
-                                        </a>
-                                    @endforeach
-                                    @if($order->status === 'paid' && !$order->archived_at)
-                                        @if($order->delivery_type === 'pickup')
-                                            <form method="POST" action="/admin/orders/{{ $order->order_number }}/ship" onsubmit="return confirm({{ \Illuminate\Support\Js::from($order->customer_name . ' krijgt een afhaalmail op ' . $order->customer_email . '. Doorgaan?') }})">
-                                                @csrf
-                                                <input type="hidden" name="status" value="shipped">
-                                                <input type="hidden" name="pickup" value="1">
-                                                <button type="submit" class="btn btn-success" title="Markeer als klaar voor afhalen">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                                                        <polyline points="9 22 9 12 15 12 15 22"/>
-                                                    </svg>
-                                                    Klaar voor afhalen
-                                                </button>
-                                            </form>
-                                        @else
-                                            @php $postnl = $postnlEnabled && \App\Services\PostNLService::supports($order); @endphp
-                                            <button type="button" class="btn btn-success" data-ship="{{ $order->order_number }}" onclick="openShipModal({{ \Illuminate\Support\Js::from([
-                                                'orderNumber' => $order->order_number,
-                                                'customer' => $order->customer_name,
-                                                'postnl' => $postnl,
-                                                'product' => $order->postnl_product ?? \App\Services\PostNLService::defaultProduct($order),
-                                                'barcode' => $order->postnl_barcode,
-                                                'labelUrl' => $postnl && $order->postnl_label_path ? route('admin.order.label', $order->order_number) : null,
-                                            ]) }})" title="{{ $postnl ? 'Label maken en verzenden' : 'Markeer als verzonden' }}">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                    <rect x="1" y="3" width="15" height="13"/>
-                                                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
-                                                    <circle cx="5.5" cy="18.5" r="2.5"/>
-                                                    <circle cx="18.5" cy="18.5" r="2.5"/>
-                                                </svg>
-                                                Verzenden
-                                            </button>
-                                        @endif
-                                    @endif
-                                    @if($order->canReship())
-                                        @php $pending = $order->shipments->first(fn ($s) => !$s->shipped_at); @endphp
-                                        <button type="button" class="btn btn-secondary" data-reship="{{ $order->order_number }}" onclick="openShipModal({{ \Illuminate\Support\Js::from([
-                                            'orderNumber' => $order->order_number,
-                                            'reship' => true,
-                                            'pickup' => $order->delivery_type === 'pickup',
-                                            'postnl' => $postnlEnabled && \App\Services\PostNLService::supports($order),
-                                            'product' => $pending?->postnl_product ?? $order->postnl_product ?? \App\Services\PostNLService::defaultProduct($order),
-                                            'barcode' => $pending?->track_trace,
-                                            'labelUrl' => $pending?->postnl_label_path ? route('admin.order.shipment.label', [$order->order_number, $pending->sequence]) : null,
-                                            'sequence' => $pending?->sequence ?? max(1, (int) $order->shipments->max('sequence')) + 1,
-                                            'customer' => $order->customer_name,
-                                        ]) }})" title="Herdruk, vervanging of nalevering versturen">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <polyline points="1 4 1 10 7 10"/>
-                                                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
-                                            </svg>
-                                            Opnieuw verzenden
-                                        </button>
-                                    @endif
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                </div>
-
-                <form id="singleDeleteForm" method="POST" style="display:none;">
-                    @csrf
-                    @method('DELETE')
-                </form>
-
-                <form id="createInvoiceForm" method="POST" style="display:none;">
-                    @csrf
-                </form>
-
-                <form id="resendInvoiceForm" method="POST" style="display:none;">
-                    @csrf
-                </form>
-
-                @if($orders->hasPages())
-                    <div class="pagination">
-                        @if($orders->onFirstPage())
-                            <span>← Vorige</span>
-                        @else
-                            <a href="{{ $orders->previousPageUrl() }}">← Vorige</a>
-                        @endif
-                        
-                        @foreach($orders->getUrlRange(1, $orders->lastPage()) as $page => $url)
-                            @if($page == $orders->currentPage())
-                                <span class="current">{{ $page }}</span>
-                            @else
-                                <a href="{{ $url }}">{{ $page }}</a>
+        @if($orders->isNotEmpty())
+            {{-- Bewust leeg: de checkboxes horen er via form="bulkForm" bij. Een
+                 formulier om de tabel heen zou de formulieren in de rijen opslokken.
+                 De knop boven de tabel kiest de actie (verwijderen, archiveren, terugzetten). --}}
+            <form id="bulkForm" method="POST" action="{{ route('admin.orders.bulk-delete') }}">
+                @csrf
+            </form>
+            <div class="table-wrap">
+            <table class="orders">
+                <thead>
+                    <tr>
+                        <th scope="col" class="kies"><label><input type="checkbox" id="selectAll" onclick="toggleAll(this)" aria-label="Alles selecteren"></label></th>
+                        <th scope="col">Levering</th>
+                        <th scope="col">Klant</th>
+                        <th scope="col">Bestand</th>
+                        <th scope="col">Besteld</th>
+                        <th scope="col" class="prijs">Totaal</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Documenten</th>
+                        <th scope="col">Volgende stap</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($orders as $order)
+                        @php
+                            $nummer = $order->order_number;
+                            $afhalen = $order->delivery_type === 'pickup';
+                            $volgUrl = in_array($order->status, ['shipped', 'delivered'], true) ? $order->trackTraceUrl() : null;
+                        @endphp
+                        <tr data-rij="{{ $nummer }}" @class(['te-doen' => in_array($order->status, ['paid', 'processing'], true) && !$order->archived_at])>
+                            <td class="kies"><label><input type="checkbox" form="bulkForm" name="order_numbers[]" value="{{ $nummer }}" class="order-checkbox" onchange="updateBulkBar()" aria-label="Selecteer {{ $nummer }} van {{ $order->customer_name }}"></label></td>
+                            <td @class(['soort', 'afhalen' => $afhalen, 'verzenden' => !$afhalen])>@include('admin.partials.levering')</td>
+                            <td class="klant"><a href="#{{ $nummer }}">{{ $order->customer_name }}</a><small>{{ $order->customer_email }}</small></td>
+                            <td class="bestand"><span title="{{ $order->pdf_original_name }}">{{ $order->pdf_original_name }}</span><small>{{ $order->format_label }}, {{ $order->pages_label }} pag., {{ $order->quantity ?? 1 }}×, {{ $order->binding_type === 'booklet' ? 'geniet' : ($order->print_side === 'double' ? 'los 2-zijdig' : 'los 1-zijdig') }}</small></td>
+                            <td class="besteld">{{ str_replace('.', '', $order->created_at->locale('nl')->translatedFormat($order->created_at->isCurrentYear() ? 'j M, H:i' : 'j M Y, H:i')) }}<small>{{ $nummer }}</small></td>
+                            <td class="prijs"><span class="money">€ {{ number_format($order->price_total / 100, 2, ',', '.') }}</span></td>
+                            <td class="status {{ $order->status }}">{{ $statusTekst($order) }}</td>
+                            <td class="documenten"><span>
+                                @if($order->pdf_path)
+                                    <a href="/admin/orders/{{ $nummer }}/pdf" title="Download originele PDF">PDF</a>
+                                @endif
+                                @if($order->pdf_path && !in_array($order->status, ['pending', 'cancelled'], true))
+                                    <a href="/admin/orders/{{ $nummer }}/imposed" title="Download inslag PDF (drukklaar)">Inslag</a>
+                                @endif
+                                <a href="/admin/orders/{{ $nummer }}/pakbon" target="_blank">Pakbon</a>
+                            </span></td>
+                            <td class="volgende">@if($order->status === 'paid' && !$order->archived_at)
+                                @if($afhalen)
+                                    {{-- Het formulier met de bevestigingsvraag staat in het paneel --}}
+                                    <button type="submit" form="afhaal-{{ $nummer }}" class="btn btn-primary">Klaar voor afhalen</button>
+                                @else
+                                    <a href="#{{ $nummer }}" class="btn btn-primary" data-ship="{{ $nummer }}">Verzenden</a>
+                                @endif
+                            @elseif($volgUrl)
+                                <a href="{{ $volgUrl }}" target="_blank" rel="noopener" title="Volgen bij PostNL: {{ $order->latest_track_trace }}">Volg pakket</a>
                             @endif
-                        @endforeach
-                        
-                        @if($orders->hasMorePages())
-                            <a href="{{ $orders->nextPageUrl() }}">Volgende →</a>
-                        @else
-                            <span>Volgende →</span>
-                        @endif
-                    </div>
-                @endif
-            @else
-                <div class="empty-state">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                        <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                    </svg>
-                    @if($archive)
-                        <h3>Het archief is leeg</h3>
-                        <p>Gearchiveerde bestellingen verschijnen hier, zonder PDF.</p>
-                    @else
-                        <h3>Geen actieve bestellingen</h3>
-                        <p>Zodra er bestellingen binnenkomen, verschijnen ze hier.</p>
-                    @endif
-                </div>
-            @endif
-        </div>
-    </div>
+                            @if($order->hasUnconfirmedLabel())
+                                <a href="#{{ $nummer }}" class="waarschuwing">Label gemaakt, niet bevestigd</a>
+                            @endif</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            </div>
 
-    <!-- Verzend Modal -->
-    <div class="modal-overlay" id="shipModal">
-        <div class="modal" id="shipModalBox">
-            <h3><span id="shipTitle">📦 Bestelling verzenden</span> <span id="shipOrderNumber" style="color:#5f5e6b;font-weight:500;font-size:0.9rem;letter-spacing:0;"></span></h3>
+            @if($orders->hasPages())
+                @include('admin.partials.paginering', ['lijst' => $orders])
+            @endif
+        @elseif($search === '' && $filter === 'archief')
+            <div class="empty">
+                <h2>Het archief is leeg</h2>
+                <p>Gearchiveerde bestellingen verschijnen hier, zonder PDF.</p>
+            </div>
+        @elseif($search === '' && $filter === 'alle')
+            <div class="empty">
+                <h2>Geen actieve bestellingen</h2>
+                <p>Zodra er bestellingen binnenkomen, verschijnen ze hier.</p>
+            </div>
+        @else
+            <p class="empty">Niets gevonden. <a href="{{ route('admin.orders') }}"><strong>Toon alle bestellingen</strong></a></p>
+        @endif
+    </main>
+
+    <aside class="paneel" id="paneel" aria-label="Bestelling" hidden>
+        @foreach($orders as $order)
+            @include('admin.partials.bestelling-paneel', ['status' => $statusTekst($order)])
+        @endforeach
+    </aside>
+
+    {{-- Eén verzendformulier voor alle bestellingen; het verhuist naar het paneel dat opengaat --}}
+    <div hidden>
+        <section class="stap stap-verzenden" id="shipBox">
+            <h3 id="shipTitle">Verzenden</h3>
 
             <form id="shipForm" method="POST" onsubmit="return confirmShip()">
                 @csrf
                 <input type="hidden" name="status" value="shipped">
 
-            {{-- Opnieuw verzenden: reden en bericht komen in de mail aan de klant --}}
-            <div class="reship-section" id="reshipSection" hidden>
-                <div class="form-group">
-                    <label>Reden</label>
-                    <div class="choice">
+                {{-- Opnieuw verzenden: reden en bericht komen in de mail aan de klant --}}
+                <div id="reshipSection" hidden>
+                    <fieldset>
+                        <legend>Reden</legend>
                         @foreach(\App\Models\OrderShipment::REASONS as $key => $reason)
-                            <label><input type="radio" name="reason" value="{{ $key }}" data-message="{{ $reason['message'] }}" onchange="applyReason(this)"> {{ $reason['label'] }}</label>
+                            <label class="keuze"><input type="radio" name="reason" value="{{ $key }}" data-message="{{ $reason['message'] }}" onchange="applyReason(this)"> {{ $reason['label'] }}</label>
                         @endforeach
+                    </fieldset>
+                    <div class="groep">
+                        <label for="customerMessage">Bericht aan de klant</label>
+                        <textarea class="veld" id="customerMessage" name="customer_message" rows="4" maxlength="1000"></textarea>
+                        <div class="field-hint">Komt bovenaan de mail en op niets anders. Pas gerust aan.</div>
                     </div>
                 </div>
-                <div class="form-group">
-                    <label for="customerMessage">Bericht aan de klant</label>
-                    <textarea id="customerMessage" name="customer_message" rows="4" maxlength="1000"></textarea>
-                    <div class="field-hint">Komt bovenaan de mail en op niets anders. Pas gerust aan.</div>
-                </div>
-            </div>
 
-            {{-- Label via PostNL; buitenland of een PostNL-storing: code hieronder handmatig invullen --}}
-            <div class="postnl-section" id="postnlSection" hidden>
-                <div class="form-group">
-                    <label>Verzendvorm
-                        @if(config('postnl.sandbox'))<span class="sandbox-badge" title="Testlabels: niet gebruiken voor echte zendingen">SANDBOX</span>@endif
-                    </label>
-                    <div class="choice">
+                {{-- Label via PostNL; buitenland of een PostNL-storing: code hieronder handmatig invullen --}}
+                <div id="postnlSection" hidden>
+                    <fieldset>
+                        <legend>Verzendvorm
+                            @if(config('postnl.sandbox'))<span class="sandbox-badge" title="Testlabels: niet gebruiken voor echte zendingen">SANDBOX</span>@endif
+                        </legend>
                         @foreach(config('postnl.products') as $key => $product)
-                            <label><input type="radio" name="postnl_product" value="{{ $key }}"> {{ $product['label'] }}</label>
+                            <label class="keuze"><input type="radio" name="postnl_product" value="{{ $key }}"> {{ $product['label'] }}</label>
                         @endforeach
-                    </div>
-                </div>
-                <button type="button" class="btn btn-primary" id="labelButton" onclick="createLabel()">Label maken via PostNL</button>
-                <div class="alert alert-error" id="labelError" style="margin:0.75rem 0 0;" hidden></div>
+                    </fieldset>
+                    <button type="button" class="btn btn-primary" id="labelButton" onclick="createLabel()">Label maken via PostNL</button>
 
-                <div id="labelPreview" hidden>
-                    <iframe class="label-frame" id="labelFrame" title="PostNL-label"></iframe>
-                    <div class="label-tools">
-                        <button type="button" class="btn btn-primary" onclick="printLabel()">🖨️ Printen</button>
-                        <a id="labelOpen" href="#" target="_blank">Openen in nieuw tabblad</a>
-                        <button type="button" class="btn btn-secondary" style="margin-left:auto;" onclick="createLabel(true)">Nieuw label maken</button>
+                    <div id="labelPreview" hidden>
+                        <iframe class="label-frame" id="labelFrame" title="PostNL-label"></iframe>
+                        <div class="label-tools">
+                            <button type="button" class="btn btn-primary" onclick="printLabel()">Label printen</button>
+                            <button type="button" class="btn" id="newLabelButton" onclick="createLabel(true)">Nieuw label maken</button>
+                            <a id="labelOpen" href="#" target="_blank">Openen in nieuw tabblad</a>
+                        </div>
                     </div>
+                    <div class="alert alert-error" id="labelError" role="alert" hidden></div>
                 </div>
-            </div>
 
-                <div class="form-group" id="trackTraceGroup">
+                <div class="groep" id="trackTraceGroup">
                     <label for="track_trace" id="trackTraceLabel">Track & Trace code (optioneel)</label>
-                    <input type="text" id="track_trace" name="track_trace" placeholder="3S...">
+                    <input class="veld" type="text" id="track_trace" name="track_trace" maxlength="50" placeholder="3S...">
                 </div>
-                <a href="#" class="manual-link" id="manualLink" onclick="showManualTrackTrace(); return false;" hidden>Code handmatig invullen</a>
+                <button type="button" class="linkknop" style="padding: 0;" id="manualLink" onclick="showManualTrackTrace()" hidden>Code handmatig invullen</button>
 
-                <div class="modal-actions">
-                    <button type="button" class="btn btn-secondary" onclick="closeShipModal()">Annuleren</button>
-                    <button type="submit" class="btn btn-success" id="shipSubmit">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;">
-                            <polyline points="20 6 9 17 4 12"/>
-                        </svg>
-                        <span>Verzenden</span>
-                    </button>
+                <div class="actions">
+                    <button type="submit" class="btn btn-definitief" id="shipSubmit">Verzenden</button>
+                    <button type="button" class="btn" onclick="sluitPaneel()">Annuleren</button>
                 </div>
             </form>
-        </div>
+        </section>
     </div>
 
     <script>
+        const $ = id => document.getElementById(id);
+
+        // ---- Bedragen verbergen ----
         function toggleMoney() {
             const hidden = document.documentElement.classList.toggle('hide-money');
             localStorage.setItem('pmp-admin-hide-money', hidden ? '1' : '0');
             syncMoneyToggle();
         }
         function syncMoneyToggle() {
-            const button = document.getElementById('moneyToggle');
-            if (!button) return;
             const hidden = document.documentElement.classList.contains('hide-money');
-            button.setAttribute('aria-pressed', hidden ? 'true' : 'false');
-            button.textContent = hidden ? 'Bedragen tonen' : 'Bedragen verbergen';
+            $('moneyToggle').setAttribute('aria-pressed', hidden ? 'true' : 'false');
+            $('moneyToggle').textContent = hidden ? 'Bedragen tonen' : 'Bedragen verbergen';
         }
         syncMoneyToggle();
 
-        let shipOrder = null;
+        // ---- Zijpaneel: het bestelnummer in de URL (#PMP-...) bepaalt wat er open staat ----
+        const zendingen = {{ \Illuminate\Support\Js::from($zendingen) }};
+        const paneel = $('paneel');
+        let openNummer = null;
+        let shipOrder = null;   // de zending in het verzendformulier, of null
+        let terugNaar = null;   // hierheen gaat de focus na sluiten
 
-        function openShipModal(order) {
-            shipOrder = order;
-            const base = '/admin/orders/' + order.orderNumber;
-            document.getElementById('shipForm').action = base + (order.reship ? '/reship' : '/ship');
-            document.getElementById('shipTitle').textContent = order.reship
-                ? '🔁 Opnieuw verzenden · zending ' + order.sequence
-                : '📦 Bestelling verzenden';
-            document.getElementById('shipOrderNumber').textContent = order.orderNumber;
-            document.getElementById('reshipSection').hidden = !order.reship;
+        const vind = (soort, nummer) => [...document.querySelectorAll('[data-' + soort + ']')].find(el => el.dataset[soort] === nummer);
+
+        function volgUrl() {
+            const nummer = decodeURIComponent(location.hash.slice(1));
+            if (nummer === (openNummer || '')) return;
+
+            if (nummer && !vind('paneel', nummer)) {
+                zoekElders(nummer);
+                return;
+            }
+            if (!magSluiten()) {
+                // Terug naar het paneel dat nog openstaat
+                history.pushState(null, '', '#' + openNummer);
+                return;
+            }
+            if (shipOrder?.nieuwLabel) {
+                location.reload();
+                return;
+            }
+            nummer ? openPaneel(nummer) : verbergPaneel();
+        }
+
+        // Een link naar een bestelling die niet in deze lijst staat: eerst actief zoeken, dan in het archief
+        function zoekElders(nummer) {
+            if (!/^PMP-[\w-]+$/.test(nummer)) return;
+            const vraag = new URLSearchParams(location.search);
+            const gezocht = vraag.get('zoek') === nummer;
+            if (gezocht && vraag.get('filter') === 'archief') return;
+            location.replace(location.pathname + '?filter=' + (gezocht ? 'archief' : 'alle') + '&zoek=' + encodeURIComponent(nummer) + '#' + nummer);
+        }
+
+        function openPaneel(nummer) {
+            if (!openNummer) terugNaar = document.activeElement?.closest('.orders') ? document.activeElement : null;
+            verbergInhoud();
+            openNummer = nummer;
+            const inhoud = vind('paneel', nummer);
+            const rij = vind('rij', nummer);
+            inhoud.hidden = false;
+            paneel.hidden = false;
+            paneel.scrollTop = 0;
+            paneel.setAttribute('aria-label', 'Bestelling ' + nummer);
+            rij.classList.add('gekozen');
+            if (!terugNaar || !rij.contains(terugNaar)) terugNaar = rij.querySelector('.klant a');
+            if (zendingen[nummer] && !zendingen[nummer].reship) toonVerzendformulier(nummer);
+            inhoud.querySelector('h2').focus({ preventScroll: true });
+        }
+
+        function verbergInhoud() {
+            if (!openNummer) return;
+            vind('paneel', openNummer).hidden = true;
+            vind('rij', openNummer).classList.remove('gekozen');
+            const plek = document.querySelector('body > div[hidden]');
+            plek.append($('shipBox'));
+            $('labelFrame').removeAttribute('src');
+            $('track_trace').value = '';
+            shipOrder = null;
+            openNummer = null;
+        }
+
+        function verbergPaneel() {
+            verbergInhoud();
+            paneel.hidden = true;
+            terugNaar?.focus();
+        }
+
+        function sluitPaneel() {
+            if (!openNummer || !magSluiten()) return;
+            history.pushState(null, '', location.pathname + location.search);
+            if (shipOrder?.nieuwLabel) {
+                // Herladen: dan staat de melding "niet bevestigd" in de rij
+                sessionStorage.setItem('pmp-admin-focus', openNummer);
+                location.reload();
+                return;
+            }
+            verbergPaneel();
+        }
+
+        // Met een label maar zonder bevestiging blijft de status staan en krijgt de klant geen mail
+        function magSluiten() {
+            return !shipOrder?.labelUrl || confirm('Het label is gemaakt, maar de verzending is nog niet bevestigd.\n\n'
+                + (shipOrder.customer || 'De klant') + ' krijgt pas een verzendmail als je op "Bevestig verzending en mail klant" klikt.\n\nToch sluiten zonder te bevestigen?');
+        }
+
+        window.addEventListener('hashchange', volgUrl);
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && openNummer && e.target.id !== 'zoek') sluitPaneel();
+        });
+        // Extraatje: een klik ergens op de regel doet hetzelfde als een klik op de klant
+        document.querySelector('.orders tbody')?.addEventListener('click', e => {
+            if (e.target.closest('a, button, input, label') || getSelection().toString()) return;
+            e.target.closest('tr').querySelector('.klant a').click();
+        });
+
+        // ---- Verzenden en opnieuw verzenden ----
+        function toonVerzendformulier(nummer) {
+            const order = shipOrder = zendingen[nummer];
+            vind('paneel', nummer).querySelector('[data-verzendplek]').append($('shipBox'));
+
+            $('shipForm').action = '/admin/orders/' + nummer + (order.reship ? '/reship' : '/ship');
+            $('shipTitle').textContent = order.reship ? 'Opnieuw verzenden, zending ' + order.sequence : 'Verzenden';
+            $('reshipSection').hidden = !order.reship;
+            // Verborgen velden niet meesturen bij een gewone verzending
+            $('reshipSection').querySelectorAll('input, textarea').forEach(veld => veld.disabled = !order.reship);
             if (order.reship) {
-                document.getElementById('customerMessage').value = '';
+                $('customerMessage').value = '';
                 const first = document.querySelector('input[name="reason"]');
                 first.checked = true;
                 applyReason(first);
             }
-            document.getElementById('postnlSection').hidden = !order.postnl;
-            document.getElementById('labelError').hidden = true;
+            $('postnlSection').hidden = !order.postnl;
+            $('labelError').hidden = true;
             document.querySelectorAll('input[name="postnl_product"]').forEach(r => r.checked = r.value === order.product);
 
             if (order.postnl && order.labelUrl) {
                 showLabel(order.labelUrl, order.barcode);
             } else {
-                document.getElementById('labelPreview').hidden = true;
-                document.getElementById('labelButton').hidden = false;
-                document.getElementById('shipModalBox').classList.remove('wide');
+                $('labelPreview').hidden = true;
+                $('labelButton').hidden = false;
+                $('track_trace').value = '';
                 setTrackTrace(order.pickup ? 'none' : (order.postnl ? 'hidden' : 'manual'));
-                setShipSubmit(order.pickup ? 'Afhaalmail versturen' : (order.postnl ? 'Zonder label verzenden' : 'Verzenden'));
+                // Zonder label is de rustige knop genoeg; de hoofdknop is dan "Label maken"
+                setShipSubmit(order.pickup ? 'Afhaalmail versturen' : (order.postnl ? 'Zonder label verzenden' : 'Verzenden'), !order.postnl);
             }
-            document.getElementById('shipModal').classList.add('active');
+            if (order.reship) {
+                $('shipBox').scrollIntoView({ block: 'nearest' });
+                document.querySelector('input[name="reason"]').focus();
+            }
         }
 
         // Standaardtekst bij de reden; een eigen tekst blijft staan
         let reasonMessage = '';
         function applyReason(radio) {
-            const field = document.getElementById('customerMessage');
+            const field = $('customerMessage');
             if (field.value.trim() === '' || field.value === reasonMessage) {
                 field.value = radio.dataset.message;
             }
@@ -640,12 +544,12 @@
         function confirmShip() {
             if (shipOrder.reship) {
                 const reason = document.querySelector('input[name="reason"]:checked')?.value;
-                if (reason === 'anders' && document.getElementById('customerMessage').value.trim() === '') {
+                if (reason === 'anders' && $('customerMessage').value.trim() === '') {
                     alert('Vul bij "Anders" een bericht voor de klant in.');
                     return false;
                 }
             }
-            if (shipOrder.pickup || document.getElementById('track_trace').value.trim() !== '') {
+            if (shipOrder.pickup || $('track_trace').value.trim() !== '') {
                 return true;
             }
             const who = shipOrder.customer || 'De klant';
@@ -656,47 +560,47 @@
 
         // PostNL vult de code zelf in; handmatig alleen bij buitenland of een storing
         function setTrackTrace(mode) {
-            const input = document.getElementById('track_trace');
-            document.getElementById('trackTraceGroup').hidden = mode === 'hidden' || mode === 'none';
-            document.getElementById('manualLink').hidden = mode === 'manual' || mode === 'none' || !shipOrder.postnl;
-            document.getElementById('trackTraceLabel').textContent =
+            $('trackTraceGroup').hidden = mode === 'hidden' || mode === 'none';
+            $('manualLink').hidden = mode === 'manual' || mode === 'none' || !shipOrder.postnl;
+            $('trackTraceLabel').textContent =
                 mode === 'auto' ? 'Track & Trace (automatisch van PostNL)' : 'Track & Trace code (optioneel)';
-            input.readOnly = mode === 'auto';
+            $('track_trace').readOnly = mode === 'auto';
         }
 
         function showManualTrackTrace() {
             setTrackTrace('manual');
-            document.getElementById('track_trace').focus();
+            $('track_trace').focus();
         }
 
         function showLabel(url, barcode) {
             const src = url + '?t=' + Date.now();
-            document.getElementById('labelFrame').src = src;
-            document.getElementById('labelOpen').href = src;
-            document.getElementById('labelPreview').hidden = false;
-            document.getElementById('labelButton').hidden = true;
-            document.getElementById('shipModalBox').classList.add('wide');
-            document.getElementById('track_trace').value = barcode || '';
+            $('labelFrame').src = src;
+            $('labelOpen').href = src;
+            $('labelPreview').hidden = false;
+            $('labelButton').hidden = true;
+            $('track_trace').value = barcode || '';
             setTrackTrace('auto');
-            setShipSubmit('Bevestig verzending & mail klant');
+            setShipSubmit('Bevestig verzending en mail klant', true);
         }
 
-        function setShipSubmit(text) {
-            document.querySelector('#shipSubmit span').textContent = text;
+        function setShipSubmit(text, definitief) {
+            $('shipSubmit').textContent = text;
+            $('shipSubmit').classList.toggle('btn-definitief', definitief);
         }
 
         async function createLabel(replace = false) {
             if (replace && !confirm('Een nieuw label maken? Gebruik daarna alleen het nieuwe label; het oude vervalt.')) return;
 
-            const button = document.getElementById('labelButton');
-            const error = document.getElementById('labelError');
+            const order = shipOrder;
+            const buttons = [$('labelButton'), $('newLabelButton')];
+            const error = $('labelError');
             const product = document.querySelector('input[name="postnl_product"]:checked')?.value;
-            button.disabled = true;
-            button.textContent = 'Label wordt gemaakt…';
+            buttons.forEach(b => b.disabled = true);
+            $('labelButton').textContent = 'Label wordt gemaakt…';
             error.hidden = true;
 
             try {
-                const response = await fetch('/admin/orders/' + shipOrder.orderNumber + (shipOrder.reship ? '/reship/label' : '/label'), {
+                const response = await fetch('/admin/orders/' + order.orderNumber + (order.reship ? '/reship/label' : '/label'), {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -713,21 +617,27 @@
                 if (!response.ok) {
                     throw new Error(data.error || data.message || 'Label maken mislukt (HTTP ' + response.status + ').');
                 }
-                shipOrder.labelUrl = data.label_url;
-                shipOrder.barcode = data.barcode;
-                shipOrder.product = product;
-                showLabel(data.label_url, data.barcode);
+                order.labelUrl = data.label_url;
+                order.barcode = data.barcode;
+                order.product = product;
+                order.nieuwLabel = true;
+                // Intussen kan er een andere bestelling open staan
+                if (shipOrder === order) showLabel(data.label_url, data.barcode);
             } catch (e) {
+                if (shipOrder !== order) {
+                    alert(order.orderNumber + ': ' + e.message);
+                    return;
+                }
                 error.textContent = e.message + ' Je kunt de Track & Trace-code ook handmatig invullen.';
                 error.hidden = false;
             } finally {
-                button.disabled = false;
-                button.textContent = 'Label maken via PostNL';
+                buttons.forEach(b => b.disabled = false);
+                $('labelButton').textContent = 'Label maken via PostNL';
             }
         }
 
         function printLabel() {
-            const frame = document.getElementById('labelFrame');
+            const frame = $('labelFrame');
             try {
                 frame.contentWindow.focus();
                 frame.contentWindow.print();
@@ -736,81 +646,36 @@
             }
         }
 
-        function closeShipModal() {
-            // Met een label maar zonder bevestiging blijft de status staan en krijgt de klant geen mail
-            const hasLabel = !!(shipOrder && shipOrder.labelUrl);
-            if (hasLabel && !confirm('Het label is gemaakt, maar de verzending is nog niet bevestigd.\n\n'
-                + (shipOrder.customer || 'De klant') + ' krijgt pas een verzendmail als je op "Bevestig verzending & mail klant" klikt.\n\nToch sluiten zonder te bevestigen?')) {
-                return;
-            }
-            document.getElementById('shipModal').classList.remove('active');
-            document.getElementById('track_trace').value = '';
-            document.getElementById('labelFrame').removeAttribute('src');
-            // Herladen: dan staat het label in de knop en de melding "niet bevestigd" in de rij
-            if (hasLabel) location.reload();
-        }
-        
-        document.getElementById('shipModal').addEventListener('click', function(e) {
-            if (e.target === this) closeShipModal();
-        });
-
-        // Invoice creation
-        function createInvoice(orderNumber) {
-            const form = document.getElementById('createInvoiceForm');
-            form.action = '/admin/orders/' + orderNumber + '/invoice';
-            form.submit();
-        }
-
-        // Resend invoice email
-        function resendInvoice(orderNumber, invoiceNumber, email) {
-            if (confirm('Factuur ' + invoiceNumber + ' nogmaals versturen naar ' + email + '?')) {
-                const form = document.getElementById('resendInvoiceForm');
-                form.action = '/admin/orders/' + orderNumber + '/invoice/resend';
-                form.submit();
-            }
-        }
-
-        // Delete functionality
-        function confirmDelete(orderNumber) {
-            if (confirm('Weet je zeker dat je bestelling ' + orderNumber + ' wilt verwijderen?')) {
-                const form = document.getElementById('singleDeleteForm');
-                form.action = '/admin/orders/' + orderNumber;
-                form.submit();
-            }
-        }
-
-        // Bulk selection
+        // ---- Selecteren ----
         function toggleAll(source) {
             document.querySelectorAll('.order-checkbox').forEach(cb => cb.checked = source.checked);
             updateBulkBar();
         }
 
         function updateBulkBar() {
-            const checked = document.querySelectorAll('.order-checkbox:checked');
-            const bar = document.getElementById('bulkBar');
-            const count = document.getElementById('selectedCount');
-            const selectAll = document.getElementById('selectAll');
-            const allBoxes = document.querySelectorAll('.order-checkbox');
+            const all = document.querySelectorAll('.order-checkbox');
+            if (!all.length) return;
+            const checked = [...all].filter(cb => cb.checked).length;
 
-            count.textContent = checked.length;
-            bar.classList.toggle('active', checked.length > 0);
-            selectAll.checked = allBoxes.length > 0 && checked.length === allBoxes.length;
-            selectAll.indeterminate = checked.length > 0 && checked.length < allBoxes.length;
+            $('selectedCount').textContent = checked;
+            $('bulkBar').hidden = checked === 0;
+            $('titel').hidden = checked > 0;
+            $('selectAll').checked = checked === all.length;
+            $('selectAll').indeterminate = checked > 0 && checked < all.length;
         }
 
         function clearSelection() {
             document.querySelectorAll('.order-checkbox').forEach(cb => cb.checked = false);
-            document.getElementById('selectAll').checked = false;
             updateBulkBar();
+            $('selectAll').focus();
         }
 
         function submitBulk(action, question) {
             const checked = document.querySelectorAll('.order-checkbox:checked');
             if (checked.length === 0) return;
             if (confirm(question.replace('{n}', checked.length))) {
-                const form = document.getElementById('bulkForm');
-                form.action = action;
-                form.submit();
+                $('bulkForm').action = action;
+                $('bulkForm').submit();
             }
         }
 
@@ -825,6 +690,13 @@
         function confirmBulkUnarchive() {
             submitBulk(@json(route('admin.orders.bulk-unarchive')), '{n} bestelling(en) terugzetten uit het archief? De PDF komt niet terug.');
         }
+
+        // ---- Start: selectie die de browser onthield, en een bestelling uit de URL ----
+        updateBulkBar();
+        volgUrl();
+        const focusNummer = sessionStorage.getItem('pmp-admin-focus');
+        sessionStorage.removeItem('pmp-admin-focus');
+        if (focusNummer && !openNummer) vind('rij', focusNummer)?.querySelector('.klant a').focus();
     </script>
 </body>
 </html>

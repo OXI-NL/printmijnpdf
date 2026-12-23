@@ -1,109 +1,152 @@
+{{-- Lijst met aanvragen. Op /admin/aanvragen/{quote} is $quote gevuld en staat die aanvraag in het paneel ernaast --}}
+@php
+    $lijstUrl = $quotes->currentPage() > 1 ? $quotes->url($quotes->currentPage()) : route('admin.quotes', $archief ? ['archief' => 1] : []);
+    $bladzijde = $quotes->currentPage() > 1 ? ['page' => $quotes->currentPage()] : [];
+@endphp
 <!DOCTYPE html>
 <html lang="nl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>Admin - Aanvragen | PrintMijnPDF</title>
+    <title>Admin - {{ $quote ? $quote->reference : 'Aanvragen' }} | PrintMijnPDF</title>
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
-    @include('admin.partials.quote-styles')
+    @include('admin.partials.stijl')
+    <style>
+        .onderkop { margin: -14px 0 14px; color: var(--grijs); }
+        .aanvragen { min-width: 900px; }
+        .aanvragen td small { display: block; color: var(--grijs); font-size: 13px; }
+        .aanvragen .klant { max-width: 260px; overflow-wrap: anywhere; }
+        .aanvragen .klant strong { font-size: 16px; }
+        .aanvragen .bestand { max-width: 340px; overflow-wrap: anywhere; font-weight: 600; }
+        .aanvragen .bestand small { font-weight: 400; }
+        .aanvragen .prijs { text-align: right; font-weight: 700; white-space: nowrap; }
+        .aanvragen .btn { white-space: nowrap; }
+
+        .blok { margin-top: 24px; padding-top: 20px; border-top: 2px solid var(--blauw); }
+        .blok h3 { margin-bottom: 10px; }
+        .blok > p { margin-bottom: 12px; }
+        .field { margin-bottom: 14px; }
+        .field label { display: block; margin-bottom: 4px; font-weight: 700; }
+        .field .hint { display: block; color: var(--grijs); font-size: 13px; font-weight: 400; }
+        .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 0 14px; }
+        .field:has(.error) { align-self: start; }
+        .euro { position: relative; }
+        .euro span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--grijs); }
+        .euro .veld { padding-left: 28px; }
+        .veld[aria-invalid] { border: 2px solid var(--rood-diep); }
+        .error { margin-top: 4px; color: var(--rood-diep); font-size: 13px; font-weight: 600; }
+        .total-line { margin-bottom: 16px; font-size: 17px; font-variant-numeric: tabular-nums; }
+        .link-box { display: flex; flex-wrap: wrap; gap: 8px; }
+        .link-box .veld { flex: 1 1 100%; font-size: 14px; }
+        .pogingen th, .pogingen td { padding-left: 0; padding-right: 8px; font-size: 13px; }
+
+        @media (max-width: 900px) {
+            .aanvragen, .aanvragen tbody { display: block; min-width: 0; }
+            .aanvragen thead { display: none; }
+            .aanvragen tbody { border-top: 2px solid var(--blauw); }
+            .aanvragen tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--lijn); }
+            .aanvragen td { padding: 0; border: 0; }
+            .aanvragen .klant, .aanvragen .bestand { grid-column: 1 / -1; max-width: none; }
+            .aanvragen .klant, .aanvragen .bestand { order: -1; }
+            .aanvragen .prijs { text-align: right; }
+            .aanvragen td:first-child { grid-column: 1; grid-row: 4; }
+            .aanvragen .actie { grid-column: 2; grid-row: 4; align-self: end; text-align: right; }
+        }
+    </style>
 </head>
-<body class="smal">
+<body>
     @include('admin.partials.kop', ['titel' => 'Aanvragen afwijkend formaat', 'actief' => 'quotes'])
 
-    <div class="container">
-        @if(session('success'))
-            <div class="alert alert-success">{{ session('success') }}</div>
-        @endif
-
-        <div class="card">
-            <div class="card-header">
-                <h2>
-                    @if($archief)
-                        Archief
-                    @else
-                        Aanvragen @if($newCount > 0)<span class="badge badge-new">{{ $newCount }} nieuw</span>@endif
-                    @endif
-                </h2>
-                <span class="muted">
-                    @if($archief)
-                        <a href="{{ route('admin.quotes') }}">← Terug naar de aanvragen</a>
-                    @else
-                        Nieuwe aanvragen staan bovenaan
-                        @if($archivedCount > 0)
-                            · <a href="{{ route('admin.quotes', ['archief' => 1]) }}">Archief ({{ $archivedCount }})</a>
-                        @endif
-                    @endif
-                </span>
-            </div>
-            @if($quotes->isEmpty())
-                <div class="empty">
-                    @if($archief)
-                        Het archief is leeg.
-                    @else
-                        Nog geen aanvragen. Ze komen hier binnen zodra een klant een PDF instuurt die de site niet zelf kan verwerken.
-                    @endif
-                </div>
-            @else
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Ontvangen</th>
-                                <th>Klant</th>
-                                <th>Bestand</th>
-                                <th>Status</th>
-                                <th>Prijs</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($quotes as $quote)
-                                @php($badge = $quote->isPaid() ? 'paid' : ($quote->isNew() ? 'new' : ($quote->isExpired() ? 'expired' : 'quoted')))
-                                <tr>
-                                    <td>
-                                        {{ $quote->created_at->format('d-m-Y') }}<br>
-                                        <span class="muted">{{ $quote->created_at->format('H:i') }} · <span class="mono">{{ $quote->reference }}</span></span>
-                                    </td>
-                                    <td>
-                                        {{ $quote->customer_name }}<br>
-                                        <span class="muted">{{ $quote->customer_email }}</span>
-                                    </td>
-                                    <td>
-                                        {{ \Illuminate\Support\Str::limit($quote->pdf_original_name, 40) }}<br>
-                                        <span class="muted">
-                                            {{ $quote->page_count ? $quote->page_count . ' pag.' : 'pagina\'s onbekend' }}
-                                            @if($quote->detected_size_label) · {{ $quote->detected_size_label }}@endif
-                                            @if($quote->requested_quantity) · {{ $quote->requested_quantity }}×@endif
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <span class="badge badge-{{ $badge }}">{{ $quote->status_label }}</span>
-                                        @if($quote->isPaid() && $quote->order)
-                                            <br><span class="muted mono">{{ $quote->order->order_number }}</span>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        @if($quote->price_print !== null)
-                                            {{ \App\Models\QuoteRequest::euro($quote->total()) }}
-                                        @else
-                                            <span class="muted">—</span>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        <a class="btn {{ $quote->isNew() && ! $quote->isArchived() ? 'btn-primary' : 'btn-secondary' }} btn-small" href="{{ route('admin.quotes.show', $quote) }}">
-                                            {{ $quote->isNew() && ! $quote->isArchived() ? 'Prijs invullen' : 'Openen' }}
-                                        </a>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+    <main class="container">
+        @unless($quote)
+            @if(session('success'))
+                <div class="alert alert-success" role="status">{{ session('success') }}</div>
             @endif
-        </div>
+            @if(session('error'))
+                <div class="alert alert-error" role="alert">{{ session('error') }}</div>
+            @endif
+        @endunless
 
-        {{ $quotes->links() }}
-    </div>
+        <p class="onderkop">
+            @if($archief)
+                <strong>Archief</strong> · <a href="{{ route('admin.quotes') }}">← Terug naar de aanvragen</a>
+            @else
+                @if($newCount > 0)<strong class="badge-new">{{ $newCount }} nieuw</strong> · @endif
+                Nieuwe aanvragen staan bovenaan
+                @if($archivedCount > 0)
+                    · <a href="{{ route('admin.quotes', ['archief' => 1]) }}">Archief ({{ $archivedCount }})</a>
+                @endif
+            @endif
+        </p>
+
+        @if($quotes->isEmpty())
+            <p class="empty">
+                @if($archief)
+                    Het archief is leeg.
+                @else
+                    Nog geen aanvragen. Ze komen hier binnen zodra een klant een PDF instuurt die de site niet zelf kan verwerken.
+                @endif
+            </p>
+        @else
+            <div class="table-wrap">
+                <table class="aanvragen klikbaar">
+                    <thead>
+                        <tr>
+                            <th scope="col">Ontvangen</th>
+                            <th scope="col">Klant</th>
+                            <th scope="col">Bestand</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="prijs">Prijs</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($quotes as $rij)
+                            @php
+                                $badge = $rij->isPaid() ? 'paid' : ($rij->isNew() ? 'new' : ($rij->isExpired() ? 'expired' : 'quoted'));
+                                $invullen = $rij->isNew() && ! $rij->isArchived();
+                            @endphp
+                            <tr @class(['gekozen' => $rij->is($quote)])>
+                                <td>{{ $rij->created_at->format('d-m-Y H:i') }}<small>{{ $rij->reference }}</small></td>
+                                <td class="klant"><strong>{{ $rij->customer_name }}</strong><small>{{ $rij->customer_email }}</small></td>
+                                <td class="bestand">
+                                    {{ \Illuminate\Support\Str::limit($rij->pdf_original_name, 40) }}
+                                    <small>
+                                        {{ $rij->page_count ? $rij->page_count . ' pag.' : 'pagina\'s onbekend' }}
+                                        @if($rij->detected_size_label) · {{ $rij->detected_size_label }}@endif
+                                        @if($rij->requested_quantity) · {{ $rij->requested_quantity }}×@endif
+                                    </small>
+                                </td>
+                                <td class="status">
+                                    <span class="badge badge-{{ $badge }}">{{ $rij->status_label }}</span>
+                                    @if($rij->isPaid() && $rij->order)<small>{{ $rij->order->order_number }}</small>@endif
+                                </td>
+                                <td class="prijs">@if($rij->price_print !== null){{ \App\Models\QuoteRequest::euro($rij->total()) }}@endif</td>
+                                <td class="actie">
+                                    <a class="btn {{ $invullen ? 'btn-primary' : '' }} btn-small" href="{{ route('admin.quotes.show', [$rij] + $bladzijde) }}" @if($rij->is($quote)) aria-current="page" @endif>{{ $invullen ? 'Prijs invullen' : 'Openen' }}</a>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @if($quotes->hasPages())
+                @include('admin.partials.paginering', ['lijst' => $quotes])
+            @endif
+        @endif
+    </main>
+
+    @if($quote)
+        @include('admin.quotes.paneel')
+    @endif
+
+    <script>
+        // Een klik op de hele regel doet hetzelfde als de knop in die regel
+        document.querySelector('.aanvragen tbody')?.addEventListener('click', e => {
+            if (e.target.closest('a') || getSelection().toString()) return;
+            e.target.closest('tr').querySelector('a').click();
+        });
+    </script>
 </body>
 </html>

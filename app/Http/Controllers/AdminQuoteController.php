@@ -21,21 +21,29 @@ class AdminQuoteController extends Controller
 
     public function index(Request $request)
     {
-        $archief = $request->boolean('archief');
+        return view('admin.quotes.index', $this->lijst($request->boolean('archief')) + ['quote' => null]);
+    }
 
+    /** De lijst met aanvragen; op de pagina van een aanvraag staat die naast het paneel */
+    private function lijst(bool $archief): array
+    {
         $quotes = QuoteRequest::query()
+            ->with('order')
             ->when($archief,
                 fn ($q) => $q->whereNotNull('archived_at'),
                 fn ($q) => $q->whereNull('archived_at'))
             ->orderByRaw("CASE status WHEN 'new' THEN 0 WHEN 'quoted' THEN 1 ELSE 2 END")
             ->orderBy('created_at', 'desc')
             ->paginate(30)
-            ->withQueryString();
+            ->withPath(route('admin.quotes'))
+            ->appends($archief ? ['archief' => 1] : []);
 
-        $newCount = QuoteRequest::notArchived()->where('status', QuoteRequest::STATUS_NEW)->count();
-        $archivedCount = QuoteRequest::whereNotNull('archived_at')->count();
-
-        return view('admin.quotes.index', compact('quotes', 'newCount', 'archivedCount', 'archief'));
+        return [
+            'quotes' => $quotes,
+            'newCount' => QuoteRequest::notArchived()->where('status', QuoteRequest::STATUS_NEW)->count(),
+            'archivedCount' => QuoteRequest::whereNotNull('archived_at')->count(),
+            'archief' => $archief,
+        ];
     }
 
     /**
@@ -83,7 +91,7 @@ class AdminQuoteController extends Controller
         $pdfExists = Storage::disk('local')->exists($quote->pdf_path);
         $orders = $quote->orders()->orderBy('created_at', 'desc')->get();
 
-        return view('admin.quotes.show', compact('quote', 'defaults', 'pdfExists', 'orders'));
+        return view('admin.quotes.index', $this->lijst($quote->isArchived()) + compact('quote', 'defaults', 'pdfExists', 'orders'));
     }
 
     public function pdf(QuoteRequest $quote)
