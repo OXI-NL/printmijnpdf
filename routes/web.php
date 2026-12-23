@@ -146,6 +146,7 @@ Route::prefix('admin')->middleware(\App\Http\Middleware\AdminAuth::class)->group
             Route::post('/rapport/{report}/zip', 'zip')->name('admin.reports.zip')->whereNumber('report');
             Route::post('/rapport/{report}/definitief', 'finalize')->name('admin.reports.finalize')->whereNumber('report');
             Route::post('/rapport/{report}/verwerkt', 'processed')->name('admin.reports.processed')->whereNumber('report');
+            Route::delete('/rapport/{report}/verwerkt', 'undoProcessed')->name('admin.reports.processed.undo')->whereNumber('report');
         });
         Route::get('/financieel/boekhoudinstellingen', [AdminAccountingSettingsController::class, 'edit'])->name('admin.accounting');
         Route::post('/financieel/boekhoudinstellingen', [AdminAccountingSettingsController::class, 'update'])->name('admin.accounting.update');

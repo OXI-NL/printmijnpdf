@@ -12,7 +12,7 @@ Eén verzamelboeking per maand in Exact, met een PDF als onderbouwing. Te vinden
 6. Klik op **Markeren als verwerkt in Exact**.
 7. Boek de Mollie-kosten met de factuur van Mollie. Die staan nooit in de XML.
 
-Heb je met de hand geboekt en de maand als verwerkt gemarkeerd, dan komt er voor die maand geen XML meer. Zo kan een maand niet twee keer in Exact komen.
+Heb je met de hand geboekt en de maand als verwerkt gemarkeerd, dan komt er voor die maand geen XML meer. Zo kan een maand niet twee keer in Exact komen. Te vroeg geklikt? Controleer in Exact dat de boeking er niet staat en klik op **Staat toch nog niet in Exact**.
 
 ## Kleuren
 
