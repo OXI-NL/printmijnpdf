@@ -54,7 +54,9 @@ class FinancialReport extends Model
             }
             $changed = array_intersect(array_keys($report->getDirty()), self::FROZEN);
             foreach (self::WRITE_ONCE as $field) {
-                if ($report->isDirty($field) && $report->getRawOriginal($field) !== null) {
+                // Alleen het vinkje 'verwerkt' mag weer leeg, en alleen zolang er geen XML is (ReportManager::undoProcessed).
+                $undo = in_array($field, ['processed_at', 'processed_by'], true) && $report->$field === null && $report->xml_path === null;
+                if ($report->isDirty($field) && $report->getRawOriginal($field) !== null && ! $undo) {
                     $changed[] = $field;
                 }
             }

@@ -591,6 +591,31 @@ XSD;
         ReportManager::exportXml($report, 'eigenaar');
     }
 
+    public function test_te_vroeg_als_verwerkt_gemarkeerd_is_terug_te_draaien_zolang_er_geen_xml_is(): void
+    {
+        $this->october();
+        $this->exactReady();
+        $report = $this->finalized();
+        $url = "/admin/financieel/maandrapportage/rapport/{$report->id}";
+        $page = '/admin/financieel/maandrapportage?jaar=2026&maand=10';
+        ReportManager::markProcessed($report, 'eigenaar');
+        $data = $report->fresh()->data;
+
+        $this->delete("{$url}/verwerkt")->assertRedirect(); // zonder inloggen gebeurt er niets
+        $this->assertNotNull($report->fresh()->processed_at);
+
+        $this->owner()->get($page)->assertSee('Staat toch nog niet in Exact');
+        $this->owner()->delete("{$url}/verwerkt")->assertSessionHas('success');
+        $this->assertSame([FinancialReport::FINAL, null, $data], [$report->fresh()->status, $report->fresh()->processed_at, $report->fresh()->data]);
+        $this->assertDatabaseHas('financial_report_events', ['event' => 'verwerkt teruggedraaid']);
+
+        $this->owner()->post("{$url}/xml")->assertOk()->assertDownload('PMP_Exact_2026-10.xml');
+        $this->owner()->post("{$url}/verwerkt")->assertSessionHas('success');
+        $this->owner()->get($page)->assertDontSee('Staat toch nog niet in Exact');
+        $this->owner()->delete("{$url}/verwerkt")->assertSessionHas('error');
+        $this->assertNotNull($report->fresh()->processed_at);
+    }
+
     public function test_met_de_hand_verwerkt_blokkeert_een_latere_xml(): void
     {
         $this->october();
@@ -636,7 +661,7 @@ XSD;
         $requests = [
             ['get', $base], ['get', "{$base}/2026-10/pdf"], ['post', "{$base}/2026-10/controleren"], ['post', "{$base}/2026-10/proefbestand"],
             ['get', "{$base}/rapport/{$report->id}/pdf"], ['post', "{$base}/rapport/{$report->id}/xml"], ['post', "{$base}/rapport/{$report->id}/zip"],
-            ['post', "{$base}/rapport/{$report->id}/definitief"], ['post', "{$base}/rapport/{$report->id}/verwerkt"], ['post', "{$base}/los-geboekt"],
+            ['post', "{$base}/rapport/{$report->id}/definitief"], ['post', "{$base}/rapport/{$report->id}/verwerkt"], ['delete', "{$base}/rapport/{$report->id}/verwerkt"], ['post', "{$base}/los-geboekt"],
             ['delete', "{$base}/los-geboekt/{$booking->id}"], ['get', '/admin/financieel/boekhoudinstellingen'], ['post', '/admin/financieel/boekhoudinstellingen'],
             ['post', '/admin/financieel/boekhoudinstellingen/proefimport'],
         ];

@@ -393,6 +393,22 @@ class ReportManager
         });
     }
 
+    /** Te vroeg als verwerkt gemarkeerd: terug naar definitief, zodat de XML alsnog kan. Alleen zolang er geen XML is. */
+    public static function undoProcessed(FinancialReport $report, ?string $user): void
+    {
+        self::locked($report->period(), function () use ($report, $user) {
+            $report->refresh();
+            if ($report->processed_at === null) {
+                throw new ReportException('Deze rapportage staat niet op verwerkt.');
+            }
+            if ($report->xml_path !== null) {
+                throw new ReportException('Voor deze rapportage is al een XML gemaakt. Die kun je gewoon opnieuw downloaden.');
+            }
+            $report->update(['status' => FinancialReport::FINAL, 'processed_at' => null, 'processed_by' => null]);
+            FinancialReportEvent::log('verwerkt teruggedraaid', $user, $report, 'De boeking stond nog niet in Exact.');
+        });
+    }
+
     /** Zet of wist de status 'Correctie noodzakelijk' op de laatste definitieve rapportage van een maand. */
     public static function markCorrectionState(Period $period): bool
     {

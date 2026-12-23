@@ -118,9 +118,16 @@
                         </form>
                     @endif
                     @if($isFinal && $report->processed_at === null)
-                        <form method="POST" action="{{ route('admin.reports.processed', $report) }}" onsubmit="return confirm('{{ $report->exported_at ? 'Staat deze boeking in Exact?' : 'Er is nog geen XML geëxporteerd. Staat deze boeking met de hand in Exact? Een XML maken kan hierna niet meer.' }}')">
+                        <form method="POST" action="{{ route('admin.reports.processed', $report) }}" onsubmit="return confirm('{{ $report->exported_at ? 'Staat deze boeking in Exact?' : 'Let op: je hebt de XML nog niet gedownload, dus die staat ook nog niet in Exact. Klik op Annuleren en download eerst de XML. Klik alleen op OK als je deze maand op een andere manier in Exact hebt geboekt.' }}')">
                             @csrf
                             <button class="btn btn-success">Markeren als verwerkt in Exact</button>
+                        </form>
+                    @endif
+                    @if($isFinal && $report->processed_at !== null && $report->xml_path === null)
+                        <form method="POST" action="{{ route('admin.reports.processed.undo', $report) }}" onsubmit="return confirm('Staat {{ $report->booking_reference }} echt nog NIET in Exact? Controleer dat eerst in het dagboek. Staat hij er al, klik dan op Annuleren; anders komt hij er dubbel in.')">
+                            @csrf
+                            @method('DELETE')
+                            <button class="btn">Staat toch nog niet in Exact</button>
                         </form>
                     @endif
                     @if($trialReady)

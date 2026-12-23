@@ -108,6 +108,15 @@ class AdminReportController extends Controller
         });
     }
 
+    public function undoProcessed(FinancialReport $report): RedirectResponse
+    {
+        return $this->attempt($report->period(), function () use ($report) {
+            ReportManager::undoProcessed($report, $this->user());
+
+            return "{$report->booking_reference} staat weer op Definitief. Download nu de XML en importeer die één keer in Exact.";
+        });
+    }
+
     public function previewPdf(string $period): Response
     {
         $period = $this->period($period);
