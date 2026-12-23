@@ -397,7 +397,8 @@ class OrderController extends Controller
 
             // Mollie roept dezelfde webhook aan bij een terugbetaling; de betaling
             // blijft dan 'paid'. Creditnota maken, de order zelf loopt gewoon door.
-            if ($order->isPaid()) {
+            // Ook bij een order die na de betaling is geannuleerd: juist die wordt terugbetaald.
+            if ($order->isPaid() || ($order->status === 'cancelled' && $order->paid_at !== null)) {
                 CreditNoteService::syncRefunds($order, $payment);
             }
 

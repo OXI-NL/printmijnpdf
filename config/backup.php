@@ -37,7 +37,7 @@ return [
     'connection' => env('BACKUP_DB_CONNECTION'),
 
     // Mappen op de schijf 'local' (storage/app/private) die in hun geheel meegaan.
-    'directories' => ['invoices', 'credit_notes', 'labels'],
+    'directories' => ['invoices', 'credit_notes', 'labels', 'financial_reports'],
 
     // De PDF van de klant gaat alleen mee zolang de order nog gemaakt moet worden. Bij deze standen niet meer:
     // de order is de deur uit of vervallen (dezelfde standen waarbij pdfs:cleanup de PDF na 7 dagen weghaalt).

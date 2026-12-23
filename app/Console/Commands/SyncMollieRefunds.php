@@ -22,7 +22,8 @@ class SyncMollieRefunds extends Command
 
     public function handle(): int
     {
-        $orders = Order::whereIn('status', ['paid', 'processing', 'shipped', 'delivered'])
+        $orders = Order::whereIn('status', ['paid', 'processing', 'shipped', 'delivered', 'cancelled'])
+            ->whereNotNull('paid_at') // een geannuleerde order alleen als er wel betaald is
             ->whereNotNull('mollie_payment_id')
             ->when(
                 $this->option('order'),

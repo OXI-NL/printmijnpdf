@@ -267,7 +267,7 @@ class MollieFeeSyncTest extends TestCase
             ->assertSee('Mollie-kosten volgen');
     }
 
-    public function test_maandoverzicht_toont_echte_kosten_btw_en_netto(): void
+    public function test_maandoverzicht_toont_echte_kosten_en_netto_zonder_btw_over_de_kosten(): void
     {
         $this->order(['mollie_fee' => 39, 'mollie_fee_vat' => 7, 'mollie_net_received' => 1936]);
         $this->order([
@@ -278,8 +278,7 @@ class MollieFeeSyncTest extends TestCase
         $text = $this->pdfText(MonthlyInvoiceSummaryService::generate(2026, 10));
 
         $this->assertStringContainsString("(- \x80 0,78) Tj", $text);   // transactiekosten, niet meer 0,00
-        $this->assertStringContainsString('waarvan btw', $text);
-        $this->assertStringContainsString("(\x80 0,14) Tj", $text);     // btw over de kosten
+        $this->assertStringNotContainsString('waarvan btw', $text);      // de btw op Mollies factuur wijkt af; die factuur is leidend
         $this->assertStringContainsString("(\x80 38,72) Tj", $text);    // netto = 39,50 − 0,78
         $this->assertStringNotContainsString('nog niet bekend', $text);
     }
@@ -365,7 +364,6 @@ class MollieFeeSyncTest extends TestCase
 
         $october = $this->pdfText(MonthlyInvoiceSummaryService::generate(2026, 10));
         $this->assertStringContainsString("(- \x80 0,70) Tj", $october);  // 0,39 betaling + 0,31 terugstorting
-        $this->assertStringContainsString("(\x80 0,12) Tj", $october);    // btw 0,07 + 0,05
         $this->assertStringContainsString('waarvan terugstortingen', $october);
         $this->assertStringContainsString("(\x80 -0,70) Tj", $october);   // netto: 19,75 − 19,75 − 0,70
 

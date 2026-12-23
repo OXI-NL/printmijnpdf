@@ -325,6 +325,19 @@ class MollieWebhookTest extends TestCase
         $this->assertSame(0, CreditNote::count());
     }
 
+    public function test_terugbetaling_van_een_geannuleerde_betaalde_order_krijgt_ook_een_creditnota(): void
+    {
+        Storage::fake('local');
+        $order = $this->order(['status' => 'cancelled', 'paid_at' => now()->subWeek(), 'paid_processed_at' => now()]);
+        $this->mockMollie($order->id, 'paid', [$this->refund('re_1', '19.75')]);
+
+        $this->post('/webhook/mollie', ['id' => 'tr_test123'])->assertOk();
+        $this->artisan('mollie:sync-refunds')->assertSuccessful();
+
+        $this->assertSame(1, CreditNote::count());
+        $this->assertSame('cancelled', $order->refresh()->status);
+    }
+
     public function test_sync_commando_maakt_ontbrekende_creditnotas(): void
     {
         Storage::fake('local');
