@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminAccountingSettingsController;
 use App\Http\Controllers\AdminBackupController;
 use App\Http\Controllers\AdminFinanceController;
 use App\Http\Controllers\AdminQuoteController;
+use App\Http\Controllers\AdminReportController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\LandingPageController;
@@ -131,6 +133,23 @@ Route::prefix('admin')->middleware(\App\Http\Middleware\AdminAuth::class)->group
     Route::middleware(\App\Http\Middleware\OwnerAuth::class)->group(function () {
         Route::get('/financieel', [AdminFinanceController::class, 'index'])->name('admin.finance');
         Route::get('/invoices/monthly', [AdminController::class, 'monthlySummary'])->name('admin.invoices.monthly');
+        // Maandrapportage en Exact-export (docs/maandrapportage.md)
+        Route::controller(AdminReportController::class)->prefix('/financieel/maandrapportage')->group(function () {
+            Route::get('/', 'index')->name('admin.reports');
+            Route::post('/los-geboekt', 'storeSeparate')->name('admin.reports.separate.store');
+            Route::delete('/los-geboekt/{booking}', 'destroySeparate')->name('admin.reports.separate.destroy')->whereNumber('booking');
+            Route::get('/{period}/pdf', 'previewPdf')->name('admin.reports.preview')->where('period', '\d{4}-\d{2}');
+            Route::post('/{period}/controleren', 'check')->name('admin.reports.check')->where('period', '\d{4}-\d{2}');
+            Route::post('/{period}/proefbestand', 'trialXml')->name('admin.reports.trial')->where('period', '\d{4}-\d{2}');
+            Route::get('/rapport/{report}/pdf', 'pdf')->name('admin.reports.pdf')->whereNumber('report');
+            Route::post('/rapport/{report}/xml', 'xml')->name('admin.reports.xml')->whereNumber('report');
+            Route::post('/rapport/{report}/zip', 'zip')->name('admin.reports.zip')->whereNumber('report');
+            Route::post('/rapport/{report}/definitief', 'finalize')->name('admin.reports.finalize')->whereNumber('report');
+            Route::post('/rapport/{report}/verwerkt', 'processed')->name('admin.reports.processed')->whereNumber('report');
+        });
+        Route::get('/financieel/boekhoudinstellingen', [AdminAccountingSettingsController::class, 'edit'])->name('admin.accounting');
+        Route::post('/financieel/boekhoudinstellingen', [AdminAccountingSettingsController::class, 'update'])->name('admin.accounting.update');
+        Route::post('/financieel/boekhoudinstellingen/proefimport', [AdminAccountingSettingsController::class, 'confirmTrial'])->name('admin.accounting.trial');
     });
     // Aanvragen afwijkend formaat: prijs invullen en prijsvoorstel mailen
     Route::get('/aanvragen', [AdminQuoteController::class, 'index'])->name('admin.quotes');

@@ -26,6 +26,12 @@ Schedule::command('mollie:sync-refunds --days=120')->daily()->at('03:45');
 // Mollie-transactiekosten van nieuwe betalingen ophalen (staan pas op de balance na de betaling)
 Schedule::command('mollie:sync-fees --days=14')->daily()->at('04:00');
 
+// Maandrapportage (docs/maandrapportage.md), na de creditnota's en kosten van die nacht en zonder iets te versturen.
+// Op de 1e een concept van de vorige maand; de 2e en 3e zijn een vangnet en doen niets als dat concept er al is.
+Schedule::command('finance:monthly-draft')->cron('0 6 1-3 * *')->timezone('Europe/Amsterdam');
+// Verandert er iets aan een maand die al definitief is, dan komt die op Correctie noodzakelijk.
+Schedule::command('finance:detect-corrections')->dailyAt('05:30');
+
 // Back-up naar Dropbox (docs/back-up.md): elke nacht, en binnen een minuut nadat iemand in de admin op "Nu een back-up
 // maken" klikte. Op de achtergrond, zodat een back-up die lang duurt de andere taken niet ophoudt; BackupRunner zorgt
 // er zelf voor dat er nooit twee tegelijk lopen. Zonder de waarden in de Environment doet de nachtelijke ronde niets.

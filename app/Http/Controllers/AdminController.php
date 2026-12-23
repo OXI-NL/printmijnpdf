@@ -7,6 +7,7 @@ use App\Mail\OrderReadyForPickup;
 use App\Mail\OrderShipped;
 use App\Models\CreditNote;
 use App\Models\Invoice;
+use App\Models\FinancialReport;
 use App\Models\Order;
 use App\Models\OrderShipment;
 use App\Models\QuoteRequest;
@@ -390,12 +391,21 @@ class AdminController extends Controller
         return redirect()->back()->with('success', 'Status bijgewerkt naar: ' . $request->input('status'));
     }
 
+    /** Wat in een definitieve maandrapportage staat, moet 7 jaar terug te vinden zijn. */
+    private static function reportedMessage(array $numbers): string
+    {
+        return implode(', ', $numbers).' '.(count($numbers) === 1 ? 'staat' : 'staan').' in een definitieve maandrapportage. Er is niets verwijderd. Gebruik Archiveren: dan gaat de PDF van de klant weg en blijft de administratie kloppen.';
+    }
+
     /**
      * Verwijder een enkele bestelling
      */
     public function destroy(string $orderNumber)
     {
         $order = Order::where('order_number', $orderNumber)->firstOrFail();
+        if (FinancialReport::finalWith($orderNumber)) {
+            return redirect()->back()->with('error', self::reportedMessage([$orderNumber]));
+        }
 
         $order->deleteFiles();
         $order->delete();
@@ -414,6 +424,10 @@ class AdminController extends Controller
         ]);
 
         $orders = Order::whereIn('order_number', $request->input('order_numbers'))->get();
+        $reported = $orders->pluck('order_number')->filter(fn ($number) => FinancialReport::finalWith($number));
+        if ($reported->isNotEmpty()) {
+            return redirect()->back()->with('error', self::reportedMessage($reported->all()));
+        }
 
         foreach ($orders as $order) {
             $order->deleteFiles();

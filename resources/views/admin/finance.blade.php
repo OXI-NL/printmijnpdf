@@ -194,6 +194,16 @@
             </div>
         </div>
 
+        <div class="card">
+            <div class="card-header">
+                <h2>Boekhouding</h2>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <a href="{{ route('admin.accounting') }}" class="btn">Boekhoudinstellingen</a>
+                    <a href="{{ route('admin.reports') }}" class="btn btn-primary">Maandrapportage voor Exact</a>
+                </div>
+            </div>
+        </div>
+
         <span class="lock-note">🔒 Na {{ config('admin.owner_idle_minutes', 15) }} minuten zonder activiteit log je automatisch uit</span>
         <p class="footnote">Bedragen incl. btw. Een bestelling telt in de maand waarin ze betaald is, een terugbetaling in de maand van de creditnota; net als in het maandoverzicht. Mollie-kosten zoals ingehouden op de balance.</p>
     </div>
