@@ -61,6 +61,8 @@
         .status { font-weight: 600; }
         .status.shipped, .status.delivered { color: var(--goed); }
         .status.cancelled { color: var(--rood-diep); }
+        .terugbetaald { display: table; margin-top: 4px; padding: 4px 9px; border-radius: 4px; background: #ffd9dc; color: #7d101b; font-size: 13px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+        .terugbetaald .money { display: block; }
         .documenten span { display: inline-flex; border: 1px solid var(--rand); border-radius: 6px; font-size: 14px; font-weight: 600; }
         .documenten a { display: flex; align-items: center; min-height: 38px; padding: 0 9px; text-decoration: none; transition: background .15s; }
         .documenten a + a { border-left: 1px solid #c3c9d4; }
@@ -116,6 +118,7 @@
             .orders .klant, .orders .bestand, .orders .documenten, .orders .volgende { grid-column: 2 / -1; }
             .orders .besteld { grid-column: 2; }
             .orders .status { text-align: right; }
+            .orders .terugbetaald { margin-left: auto; }
             .orders tbody tr:hover td { background: none; }
             .orders tbody tr.gekozen { background: var(--gekozen); }
             .orders tbody tr.gekozen td { background: none; }
@@ -264,7 +267,7 @@
                             <td class="bestand"><span title="{{ $order->pdf_original_name }}">{{ $order->pdf_original_name }}</span><small>{{ $order->format_label }}, {{ $order->pages_label }} pag., {{ $order->quantity ?? 1 }}×, {{ $order->binding_type === 'booklet' ? 'geniet' : ($order->print_side === 'double' ? 'los 2-zijdig' : 'los 1-zijdig') }}</small></td>
                             <td class="besteld">{{ str_replace('.', '', $order->created_at->locale('nl')->translatedFormat($order->created_at->isCurrentYear() ? 'j M, H:i' : 'j M Y, H:i')) }}<small>{{ $nummer }}</small></td>
                             <td class="prijs"><span class="money">€ {{ number_format($order->price_total / 100, 2, ',', '.') }}</span></td>
-                            <td class="status {{ $order->status }}">{{ $statusTekst($order) }}</td>
+                            <td class="status {{ $order->status }}">{{ $statusTekst($order) }}@if($order->creditNotes->isNotEmpty())<span class="terugbetaald" title="{{ $order->creditNotes->pluck('credit_number')->join(', ') }}">{{ $order->refunded_amount >= $order->price_total ? 'Volledig' : 'Deels' }} terugbetaald <span class="money">€ {{ number_format($order->refunded_amount / 100, 2, ',', '.') }}</span></span>@endif</td>
                             <td class="documenten"><span>
                                 @if($order->pdf_path)
                                     <a href="/admin/orders/{{ $nummer }}/pdf" title="Download originele PDF">PDF</a>
@@ -488,10 +491,17 @@
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape' && openNummer && e.target.id !== 'zoek') sluitPaneel();
         });
-        // Extraatje: een klik ergens op de regel doet hetzelfde als een klik op de klant
+        // Een klik op de klant of ergens op de regel opent het paneel, nog een klik sluit het weer.
+        // De knoppen en andere links in de regel houden hun eigen werking.
         document.querySelector('.orders tbody')?.addEventListener('click', e => {
-            if (e.target.closest('a, button, input, label') || getSelection().toString()) return;
-            e.target.closest('tr').querySelector('.klant a').click();
+            const klant = e.target.closest('.klant a');
+            if (!klant && (e.target.closest('a, button, input, label') || getSelection().toString())) return;
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return; // openen in een nieuw tabblad
+            const rij = e.target.closest('tr');
+            e.preventDefault();
+            if (e.detail > 1) return; // een dubbelklik telt als één klik
+            if (rij.dataset.rij === openNummer) sluitPaneel();
+            else location.hash = rij.dataset.rij;
         });
 
         // ---- Verzenden en opnieuw verzenden ----

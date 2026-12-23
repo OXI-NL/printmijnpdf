@@ -20,6 +20,9 @@
         <button type="button" class="paneel-sluit" onclick="sluitPaneel()" aria-label="Sluiten">×</button>
     </header>
     <div class="paneel-in">
+        @if($order->creditNotes->isNotEmpty())
+            <p class="alert alert-error"><strong>{{ $order->refunded_amount >= $order->price_total ? 'Volledig' : 'Deels' }} terugbetaald: <span class="money">{{ $euro($order->refunded_amount) }}</span></strong>@if(in_array($order->status, ['paid', 'processing'], true) && !$order->archived_at)<br>Controleer eerst of deze bestelling nog gemaakt moet worden.@endif</p>
+        @endif
         @if($order->status === 'paid' && !$order->archived_at && $afhalen)
             <section class="stap stap-afhalen">
                 <h3>Klaar voor afhalen</h3>

@@ -142,10 +142,14 @@
     @endif
 
     <script>
-        // Een klik op de hele regel doet hetzelfde als de knop in die regel
+        // Een klik op de hele regel doet hetzelfde als de knop in die regel; nog een klik sluit het paneel weer
         document.querySelector('.aanvragen tbody')?.addEventListener('click', e => {
-            if (e.target.closest('a') || getSelection().toString()) return;
-            e.target.closest('tr').querySelector('a').click();
+            const knop = e.target.closest('a');
+            if (e.metaKey || e.ctrlKey || e.shiftKey || (!knop && getSelection().toString())) return;
+            const rij = e.target.closest('tr');
+            e.preventDefault();
+            if (e.detail > 1) return; // een dubbelklik telt als één klik
+            location.href = (rij.matches('.gekozen') ? document.querySelector('.paneel-sluit') : rij.querySelector('a')).href;
         });
     </script>
 </body>

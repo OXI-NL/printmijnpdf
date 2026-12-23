@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\AdminController;
+use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\QuoteRequest;
@@ -263,6 +264,45 @@ class AdminOrdersTest extends TestCase
         $this->assertStringNotContainsString('data-ship=', $archief);
         $this->assertStringNotContainsString('/pdf"', $archief);
         $this->assertStringContainsString('/admin/orders/bulk-unarchive', $archief);
+    }
+
+    public function test_terugbetaling_staat_in_de_lijst_en_bovenaan_het_paneel(): void
+    {
+        $gewoon = $this->order();
+        $volledig = $this->order(['delivery_type' => 'pickup']);
+        $deels = $this->order(['status' => 'shipped', 'shipped_at' => now()]);
+        foreach ([[$volledig, 1830], [$deels, 500]] as [$order, $bedrag]) {
+            CreditNote::create([
+                'order_id' => $order->id,
+                'credit_number' => 'C-'.$order->order_number,
+                'mollie_refund_id' => 're_'.$order->id,
+                'credit_date' => '2026-12-23',
+                'amount_excl_btw' => $bedrag,
+                'amount_btw' => 0,
+                'amount_incl_btw' => $bedrag,
+            ]);
+        }
+
+        // Ook personeel moet dit zien, zonder een bestelling te openen
+        $html = $this->lijst()->assertOk()->getContent();
+        $deel = function (string $patroon) use ($html): string {
+            $this->assertSame(1, preg_match($patroon, $html, $treffer));
+
+            return preg_replace('/\s+/', ' ', strip_tags($treffer[0]));
+        };
+        $rij = fn (Order $order) => $deel('#<tr data-rij="'.$order->order_number.'".*?</tr>#s');
+        $paneel = fn (Order $order) => $deel('#<article data-paneel="'.$order->order_number.'".*?</article>#s');
+        $vraag = 'Controleer eerst of deze bestelling nog gemaakt moet worden.';
+
+        $this->assertStringContainsString('Volledig terugbetaald € 18,30', $rij($volledig));
+        $this->assertStringContainsString('Deels terugbetaald € 5,00', $rij($deels));
+        $this->assertStringNotContainsString('terugbetaald', $rij($gewoon));
+
+        $this->assertStringContainsString('Volledig terugbetaald: € 18,30', $paneel($volledig));
+        $this->assertStringContainsString($vraag, $paneel($volledig));
+        $this->assertStringContainsString('Deels terugbetaald: € 5,00', $paneel($deels));
+        $this->assertStringNotContainsString($vraag, $paneel($deels)); // al verzonden
+        $this->assertStringNotContainsString('terugbetaald', $paneel($gewoon));
     }
 
     public function test_kop_heeft_logo_naar_bestellingen_teller_en_wie_er_is_ingelogd(): void
