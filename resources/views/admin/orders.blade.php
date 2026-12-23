@@ -8,319 +8,126 @@
     <title>Admin - Bestellingen | PrintMijnPDF</title>
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    @include('admin.partials.stijl')
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: #f8f9fa;
-            min-height: 100vh;
-            color: #1a1a2e;
-            line-height: 1.6;
-        }
-        .header {
-            background: linear-gradient(135deg, #e63946 0%, #d62839 100%);
-            color: white;
-            padding: 1.5rem 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .header h1 { font-size: 1.5rem; font-weight: 700; }
-        .header-right { display: flex; align-items: center; gap: 1.5rem; }
-        .header a { color: white; text-decoration: none; opacity: 0.9; }
-        .header a:hover { opacity: 1; }
-        .header .user-info { font-size: 14px; opacity: 0.9; }
-        .header .logout-btn {
-            background: rgba(255,255,255,0.2);
-            border: none;
-            color: white;
-            padding: 8px 16px;
-            border-radius: 8px;
-            font-family: inherit;
-            font-size: 14px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: background 0.2s;
-        }
-        .header .logout-btn:hover { background: rgba(255,255,255,0.3); }
-        .header .logout-btn svg { width: 16px; height: 16px; }
-        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1rem;
-            margin-bottom: 2rem;
-        }
-        .stat-card {
-            background: white;
-            border-radius: 12px;
-            padding: 1.25rem;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-        }
-        .stat-card .label { font-size: 13px; color: #6c757d; margin-bottom: 4px; }
-        .stat-card .value { font-size: 28px; font-weight: 700; color: #1a1a2e; }
-        .stat-card.highlight .value { color: #e63946; }
-        .card {
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-            overflow: hidden;
-        }
-        .card-header {
-            padding: 1.25rem 1.5rem;
-            border-bottom: 1px solid #e9ecef;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .card-header h2 { font-size: 1.1rem; font-weight: 600; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 0.75rem 0.75rem; text-align: left; white-space: nowrap; }
-        th {
-            background: #f8f9fa;
-            font-size: 12px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #6c757d;
-        }
-        tr { border-bottom: 1px solid #e9ecef; }
-        tr:hover { background: #f8f9fa; }
-        tr:last-child { border-bottom: none; }
-        .order-number {
-            font-weight: 600;
-            color: #e63946;
-            font-family: monospace;
-            font-size: 13px;
-            display: inline-block;
-            line-height: 1.35;
-        }
-        .customer-name { font-weight: 500; }
-        .customer-email { font-size: 13px; color: #6c757d; }
-        td.customer { white-space: normal; min-width: 200px; max-width: 240px; overflow-wrap: anywhere; }
-        .file-info { font-size: 13px; white-space: normal; }
-        .file-name { 
-            max-width: 200px; 
-            overflow: hidden; 
-            text-overflow: ellipsis; 
-            white-space: nowrap;
-            display: block;
-        }
-        .file-meta { color: #6c757d; font-size: 12px; }
-        .price { font-weight: 600; color: #1a1a2e; }
-        .status {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 500;
-        }
-        .status.paid { background: #d4edda; color: #155724; }
-        .status.processing { background: #fff3cd; color: #856404; }
-        .status.shipped { background: #cce5ff; color: #004085; }
-        .status.delivered { background: #e2e3e5; color: #383d41; }
-        .status.cancelled { background: #f8d7da; color: #721c24; }
-        .status.pending { background: #ffeeba; color: #856404; }
-        .mollie-fee { font-weight: 400; font-size: 11px; color: #6c757d; white-space: nowrap; }
+        .tabs { display: flex; gap: 4px; margin-right: auto; }
+        .tabs a { padding: 7px 15px; border-radius: 99px; font-size: 14px; font-weight: 600; text-decoration: none; }
+        .tabs a:hover { background: var(--papier); }
+        .tabs a.active { background: var(--inkt); color: white; }
+        .money-toggle { background: white; border: 1px solid var(--lijn); color: var(--inkt); padding: 7px 13px; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .money-toggle:hover { background: var(--papier); }
+        .money-toggle[aria-pressed="true"] { background: var(--inkt); color: white; border-color: var(--inkt); }
+        .hide-money .money { filter: blur(7px); user-select: none; }
+
+        .bulk-bar { display: none; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 22px; background: var(--inkt); color: white; font-size: 14px; }
+        .bulk-bar.active { display: flex; }
+        .bulk-bar .count { font-weight: 800; font-size: 18px; }
+
+        /* Rijen: geel is afhalen, cyaan is verzenden; vol zolang er iets moet gebeuren, licht als het klaar is */
+        .orders th, .orders td { padding-left: 10px; padding-right: 10px; white-space: nowrap; }
+        .orders th { padding-top: 6px; padding-bottom: 8px; }
+        .orders tbody td { padding-top: 12px; padding-bottom: 12px; vertical-align: middle; border-top: 5px solid white; }
+        .orders .verzenden { --ticket: var(--cyaan); }
+        .orders .afhalen { --ticket: var(--geel); }
+        .orders .verzenden.klaar { --ticket: #a9e0f5; }
+        .orders .afhalen.klaar { --ticket: #ffeb9c; }
+        .orders tbody .verzenden td { background: var(--cyaan-licht); }
+        .orders tbody .afhalen td { background: var(--geel-licht); }
+        .orders tbody .verzenden.klaar td { background: #f3fbfe; }
+        .orders tbody .afhalen.klaar td { background: #fffcef; }
+        .orders tbody .verzenden:hover td { background: #c9edfb; }
+        .orders tbody .afhalen:hover td { background: #ffeea0; }
+        .orders .checkbox-cell { width: 44px; padding-left: 18px; text-align: center; }
+        .checkbox-cell input { width: 18px; height: 18px; cursor: pointer; accent-color: var(--rood); vertical-align: middle; }
+
+        /* Bestelnummer als ticket met scheurrand */
+        .orders tbody td.ticket-cell { width: 122px; height: 1px; padding: 0 8px 0 0; }
+        .ticket { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 5px; height: 100%; min-height: 96px; padding: 10px 12px; background: var(--ticket); }
+        .ticket::after { content: ""; position: absolute; top: 0; bottom: 0; right: -5px; width: 10px; background: radial-gradient(circle at 5px 6px, var(--ticket) 0 3.6px, transparent 4px) 0 0 / 10px 12px; }
+        .ticket-soort { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; }
+        .ticket-soort svg { width: 19px; height: 19px; flex: none; }
+        .order-number { font-family: 'DM Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 500; line-height: 1.3; }
+
+        .orders td.customer { white-space: normal; min-width: 180px; max-width: 220px; overflow-wrap: anywhere; }
+        .customer-name { font-size: 15px; font-weight: 700; }
+        .customer-email, .file-meta { font-size: 12.5px; color: var(--grijs); }
+        .orders td.file-info { white-space: normal; max-width: 240px; }
+        .file-name { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .maatwerk-badge { display: inline-block; padding: 1px 8px; border-radius: 99px; background: #6d28d9; color: white; font-size: 11px; font-weight: 700; margin-right: 4px; }
+        .price > .money { font-size: 19px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+        .mollie-fee { font-size: 11.5px; color: var(--grijs); }
+        .date { color: var(--grijs); }
+
+        .status { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 700; background: white; box-shadow: inset 0 0 0 1px rgba(23,23,43,.14); }
+        .status::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #8b8a96; }
+        .status.paid { background: var(--rood); color: white; box-shadow: none; }
+        .status.paid::before { background: white; animation: puls 1.8s infinite; }
+        .status.processing { background: var(--inkt); color: white; box-shadow: none; }
+        .status.processing::before { background: var(--geel); }
+        .status.shipped::before { background: #1f9d57; }
+        .status.cancelled { color: var(--rood-diep); }
+        .status.cancelled::before { background: var(--rood-diep); }
         a.status { text-decoration: none; }
         a.status:hover { text-decoration: underline; }
-        .shipment-history { margin-top: 6px; font-size: 11px; color: #6c757d; line-height: 1.5; }
-        .shipment-history a { color: #495057; }
+        @keyframes puls { from { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } to { box-shadow: 0 0 0 8px rgba(255,255,255,0); } }
+        .shipment-history { margin-top: 5px; max-width: 124px; white-space: normal; font-size: 11.5px; color: var(--grijs); }
         .shipment-entry + .shipment-entry { margin-top: 4px; }
         .shipment-title, .shipment-links { display: block; }
-        .unconfirmed-badge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #fff3cd; color: #856404; }
-        .refund-badge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #f8d7da; color: #721c24; }
-        .checkbox-cell { width: 40px; text-align: center; overflow: visible; text-overflow: clip; }
-        .checkbox-cell input[type="checkbox"] {
-            width: 18px; height: 18px; cursor: pointer; accent-color: #e63946;
-        }
-        .bulk-bar {
-            display: none;
-            align-items: center;
-            gap: 1rem;
-            padding: 0.75rem 1.5rem;
-            background: #fff3cd;
-            border-bottom: 1px solid #ffc107;
-            font-size: 14px;
-        }
-        .bulk-bar.active { display: flex; }
-        .bulk-bar .count { font-weight: 600; }
-        .btn-danger {
-            background: #dc3545;
-            color: white;
-        }
-        .btn-danger:hover { background: #c82333; }
-        .btn-danger-outline {
-            background: transparent;
-            color: #dc3545;
-            border: 1px solid #dc3545;
-        }
-        .btn-danger-outline:hover { background: #dc3545; color: white; }
-        /* Acties in rijen van drie, zodat de tabel ook op een 15-inch scherm past */
-        .actions-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            width: 250px;
-        }
+        .unconfirmed-badge, .refund-badge { display: inline-block; margin-top: 5px; padding: 3px 9px; border-radius: 10px; font-size: 11.5px; font-weight: 700; white-space: normal; max-width: 130px; }
+        .unconfirmed-badge { background: #ff9f1c; }
+        .refund-badge { background: #ffd9dc; color: #7d101b; max-width: none; white-space: nowrap; }
+
+        .actions-grid { display: flex; flex-wrap: wrap; gap: 5px; width: 246px; }
         .actions-grid form { display: contents; }
-        /* Vangnet: past de tabel toch niet, dan horizontaal scrollen in plaats van wegvallen */
-        .table-wrap { overflow-x: auto; }
-        .tabs { display: flex; gap: 4px; }
-        .tabs a {
-            padding: 6px 14px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 500;
-            color: #495057;
-            text-decoration: none;
-        }
-        .tabs a:hover { background: #f8f9fa; }
-        .tabs a.active { background: #e63946; color: white; }
-        .btn-archive {
-            background: #495057;
-            color: white;
-        }
-        .btn-archive:hover { background: #343a40; }
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 10px;
-            border: none;
-            border-radius: 8px;
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: 500;
-            cursor: pointer;
-            text-decoration: none;
-            transition: all 0.2s ease;
-        }
-        .btn-primary {
-            background: #e63946;
-            color: white;
-        }
-        .btn-primary:hover { background: #d62839; }
-        .btn-secondary {
-            background: #f8f9fa;
-            color: #495057;
-            border: 1px solid #dee2e6;
-        }
-        .btn-secondary:hover { background: #e9ecef; }
-        .btn-success {
-            background: #40c057;
-            color: white;
-        }
-        .btn-success:hover { background: #37a34a; }
-        .btn svg { width: 16px; height: 16px; }
-        .date { font-size: 13px; color: #6c757d; }
-        .pagination {
-            display: flex;
-            justify-content: center;
-            gap: 8px;
-            padding: 1.5rem;
-        }
-        .pagination a, .pagination span {
-            padding: 8px 14px;
-            border-radius: 8px;
-            font-size: 14px;
-            text-decoration: none;
-        }
-        .pagination a { background: #f8f9fa; color: #495057; }
-        .pagination a:hover { background: #e9ecef; }
-        .pagination .current { background: #e63946; color: white; }
-        .empty-state {
-            text-align: center;
-            padding: 4rem 2rem;
-            color: #6c757d;
-        }
-        .empty-state svg { width: 64px; height: 64px; margin-bottom: 1rem; opacity: 0.5; }
-        .alert {
-            padding: 1rem 1.25rem;
-            border-radius: 8px;
-            margin-bottom: 1.5rem;
-            font-size: 14px;
-        }
-        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
-        .modal-overlay {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.5);
-            z-index: 1000;
-            align-items: center;
-            justify-content: center;
-        }
+        .actions-grid .btn { padding: 7px 8px; gap: 5px; border-radius: 9px; font-size: 12px; }
+        .actions-grid .btn svg { width: 15px; height: 15px; }
+        .btn-nieuw { border-style: dashed; border-color: #92909b; }
+        .afhalen .btn-success { background: var(--geel); border-color: var(--geel); }
+        .klaar .btn-primary { background: white; border-color: var(--lijn); color: var(--inkt); }
+
+        .pagination { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 20px; }
+        .pagination a, .pagination span { padding: 8px 14px; border-radius: 99px; font-size: 14px; font-weight: 600; text-decoration: none; }
+        .pagination a:hover { background: var(--papier); }
+        .pagination span { color: var(--grijs); }
+        .pagination .current { background: var(--inkt); color: white; }
+        .empty-state { text-align: center; padding: 64px 32px; color: var(--grijs); }
+        .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; color: var(--rood); }
+
+        /* Verzendvenster */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(23,23,43,.72); z-index: 1000; align-items: center; justify-content: center; padding: 14px; }
         .modal-overlay.active { display: flex; }
-        .modal {
-            background: white;
-            border-radius: 16px;
-            padding: 2rem;
-            width: 100%;
-            max-width: 420px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
-        }
-        .modal h3 { font-size: 1.25rem; margin-bottom: 1rem; }
-        .modal .form-group { margin-bottom: 1rem; }
-        .modal label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
-        .modal input, .modal select {
-            width: 100%;
-            padding: 10px 14px;
-            border: 2px solid #e9ecef;
-            border-radius: 8px;
-            font-family: inherit;
-            font-size: 15px;
-        }
-        .modal input:focus, .modal select:focus {
-            outline: none;
-            border-color: #e63946;
-        }
+        .modal { background: white; border-radius: 20px; border-top: 10px solid var(--cyaan); padding: 26px 30px 30px; width: 100%; max-width: 440px; max-height: 94vh; overflow-y: auto; box-shadow: 0 30px 60px -10px rgba(0,0,0,.5); }
+        .modal-overlay.active .modal { animation: op .25s cubic-bezier(.2,.9,.25,1); }
+        @keyframes op { from { transform: translateY(18px); opacity: 0; } }
+        .modal h3 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin-bottom: 16px; }
+        .modal .form-group { margin-bottom: 16px; }
+        .modal label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+        .modal input, .modal select, .modal textarea { width: 100%; padding: 10px 14px; border: 2px solid var(--lijn); border-radius: 10px; font-family: inherit; font-size: 15px; }
+        .modal textarea { font-size: 14px; line-height: 1.5; resize: vertical; }
+        .modal input:focus, .modal select:focus, .modal textarea:focus { outline: none; border-color: var(--cyaan); }
+        .modal input[readonly] { background: var(--papier); }
         .modal [hidden] { display: none !important; }
-        .modal.wide { max-width: 520px; max-height: 92vh; overflow-y: auto; }
+        .modal.wide { max-width: 520px; }
         .modal .choice { display: flex; flex-wrap: wrap; gap: 8px; }
-        .modal .choice label {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin: 0;
-            padding: 10px 12px;
-            border: 2px solid #e9ecef;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-        .modal .choice input { width: auto; }
-        .modal .choice label:has(input:checked) { border-color: #e63946; }
-        .postnl-section { border-bottom: 1px solid #e9ecef; padding-bottom: 1rem; margin-bottom: 1rem; }
-        .postnl-section .btn, .label-tools .btn { font-size: 14px; padding: 10px 14px; }
-        .sandbox-badge { font-size: 11px; background: #fff3cd; color: #856404; border-radius: 4px; padding: 2px 6px; vertical-align: middle; }
-        .label-frame { width: 100%; height: max(320px, 48vh); border: 1px solid #dee2e6; border-radius: 8px; margin: 0.75rem 0; }
-        .label-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-        .label-tools a, .manual-link { font-size: 13px; color: #495057; }
-        .modal input[readonly] { background: #f8f9fa; color: #495057; }
-        .modal textarea { width: 100%; padding: 10px 14px; border: 2px solid #e9ecef; border-radius: 8px; font-family: inherit; font-size: 14px; line-height: 1.5; resize: vertical; }
-        .modal textarea:focus { outline: none; border-color: #e63946; }
-        .reship-section { border-bottom: 1px solid #e9ecef; padding-bottom: 0.5rem; margin-bottom: 1rem; }
+        .modal .choice label { flex: 1; display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border: 2px solid var(--lijn); border-radius: 10px; cursor: pointer; }
+        .modal .choice input { width: auto; accent-color: var(--inkt); }
+        .modal .choice label:has(input:checked) { border-color: var(--cyaan); background: var(--cyaan-licht); }
+        .postnl-section { border-bottom: 2px dotted #cfcdc5; padding-bottom: 16px; margin-bottom: 16px; }
+        .reship-section { border-bottom: 2px dotted #cfcdc5; padding-bottom: 8px; margin-bottom: 16px; }
         .reship-section .choice label { flex: 1 1 45%; font-size: 13px; padding: 8px 10px; }
-        .field-hint { font-size: 12px; color: #6c757d; margin-top: 4px; }
-        .modal-actions { display: flex; gap: 10px; margin-top: 1.5rem; }
+        .sandbox-badge { font-size: 11px; background: var(--geel); border-radius: 5px; padding: 2px 6px; vertical-align: middle; }
+        .label-frame { width: 100%; height: max(320px, 48vh); border: 1px solid var(--lijn); border-radius: 10px; margin: 12px 0; }
+        .label-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .label-tools a, .manual-link { font-size: 13px; }
+        .field-hint { font-size: 12px; color: var(--grijs); margin-top: 4px; }
+        .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
         .modal-actions .btn { flex: 1; justify-content: center; }
-        @media (max-width: 1024px) {
-            .container { padding: 1rem; }
-            th, td { padding: 0.75rem; }
+
+        @media (max-width: 1340px) {
+            .orders th, .orders td { padding-left: 7px; padding-right: 7px; }
+            .orders td.customer { min-width: 165px; }
+            .orders td.file-info { max-width: 205px; }
         }
-        .quote-count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: white; color: #e63946; font-size: 12px; font-weight: 700; text-align: center; line-height: 20px; }
-        .money-toggle { margin-left: auto; margin-right: 1rem; background: white; border: 1px solid #dee2e6; color: #1a1a2e; padding: 6px 12px; border-radius: 8px; font-family: inherit; font-size: 13px; cursor: pointer; }
-        .money-toggle:hover { background: #f8f9fa; }
-        .money-toggle[aria-pressed="true"] { background: #1a1a2e; color: white; border-color: #1a1a2e; }
-        .hide-money .money { filter: blur(6px); user-select: none; }
-        .maatwerk-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #ede9fe; color: #6d28d9; font-size: 11px; font-weight: 700; margin-right: 4px; }
     </style>
     <script>
         // Per apparaat onthouden; staat vóór de pagina getekend wordt, dus geen flits
@@ -328,29 +135,7 @@
     </script>
 </head>
 <body>
-    <div class="header">
-        <h1>📦 Bestellingen</h1>
-        <div class="header-right">
-            <span class="user-info">Ingelogd als: {{ session('admin_username', 'Admin') }}</span>
-            <a href="{{ route('admin.quotes') }}">Aanvragen @if(($newQuoteCount ?? 0) > 0)<span class="quote-count">{{ $newQuoteCount }}</span>@endif</a>
-            @if(session('admin_role') === 'owner')
-                <a href="{{ route('admin.finance') }}">Financieel</a>
-            @endif
-            <a href="{{ route('admin.backup') }}">Back-up</a>
-            <a href="/">← Site bekijken</a>
-            <form action="{{ route('admin.logout') }}" method="POST" style="margin: 0;">
-                @csrf
-                <button type="submit" class="logout-btn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                        <polyline points="16 17 21 12 16 7"/>
-                        <line x1="21" y1="12" x2="9" y2="12"/>
-                    </svg>
-                    Uitloggen
-                </button>
-            </form>
-        </div>
-    </div>
+    @include('admin.partials.kop', ['titel' => $archive ? 'Archief' : 'Bestellingen', 'actief' => 'orders'])
 
     <div class="container">
         @if(session('success'))
@@ -365,19 +150,22 @@
         @include('admin.partials.backup-notice')
 
         <div class="stats">
-            <div class="stat-card highlight">
+            <div class="stat-card rood">
                 <div class="label">Te printen</div>
                 <div class="value">{{ $toPrintCount }}</div>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 9V2h12v7M6 18H2V9h20v9h-4M6 14h12v8H6z"/></svg>
             </div>
-            <div class="stat-card">
+            <div class="stat-card cyaan">
                 <div class="label">Verzonden vandaag</div>
                 <div class="value">{{ $shippedTodayCount }}</div>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 4h14v12H1zM15 8h4l4 4v4h-8z"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/></svg>
             </div>
             <div class="stat-card">
                 <div class="label">Nieuwe aanvragen</div>
                 <div class="value">{{ $newQuoteCount }}</div>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 4h20v16H2zM2 5l10 8 10-8"/></svg>
             </div>
-            <div class="stat-card">
+            <div class="stat-card inkt">
                 <div class="label">Actieve bestellingen</div>
                 <div class="value">{{ $activeCount }}</div>
             </div>
@@ -421,7 +209,7 @@
                     @csrf
                 </form>
                 <div class="table-wrap">
-                <table>
+                <table class="orders">
                     <thead>
                         <tr>
                             <th class="checkbox-cell"><input type="checkbox" id="selectAll" onclick="toggleAll(this)"></th>
@@ -436,23 +224,35 @@
                     </thead>
                     <tbody>
                         @foreach($orders as $order)
-                            <tr>
+                            @php $isPickup = $order->delivery_type === 'pickup'; @endphp
+                            <tr @class(['afhalen' => $isPickup, 'verzenden' => !$isPickup, 'klaar' => !in_array($order->status, ['paid', 'processing'], true)])>
                                 <td class="checkbox-cell">
                                     <input type="checkbox" form="bulkForm" name="order_numbers[]" value="{{ $order->order_number }}" class="order-checkbox" onchange="updateBulkBar()">
                                 </td>
-                                <td>
-                                    <span class="order-number" title="{{ $order->order_number }}">{!! collect(explode('-', $order->order_number))->map(fn ($part) => e($part))->join('<br>') !!}</span>
+                                <td class="ticket-cell">
+                                    <div class="ticket">
+                                        <span class="ticket-soort">
+                                            @if($isPickup)
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 9l1.5-6h15L21 9M4 11v10h16V11M9 21v-6h6v6"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0z"/></svg>
+                                                Afhalen
+                                            @else
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M1 4h14v12H1zM15 8h4l4 4v4h-8z"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/></svg>
+                                                Verzenden
+                                            @endif
+                                        </span>
+                                        <span class="order-number" title="{{ $order->order_number }}">{!! collect(explode('-', $order->order_number))->map(fn ($part) => e($part))->join('<br>') !!}</span>
+                                    </div>
                                 </td>
                                 <td class="customer">
                                     <div class="customer-name">{{ $order->customer_name }}</div>
                                     <div class="customer-email">{{ $order->customer_email }}</div>
                                     @php $herkomst = $order->attribution; @endphp
                                     <div class="customer-email" data-herkomst="{{ $herkomst['basis'] }}"
-                                         style="color: {{ $herkomst['basis'] === 'onbekend' ? '#9ca3af' : '#6366f1' }};"
+                                         style="color: {{ $herkomst['basis'] === 'onbekend' ? '#5f5e6b' : '#4342b8' }};"
                                          title="{{ $herkomst['raw'] ? collect($herkomst['raw'])->map(fn ($v, $k) => $k . '=' . $v)->implode("\n") : 'Geen herkomstgegevens vastgelegd' }}">
                                         {{ $herkomst['label'] }}@if($herkomst['landing_page']) · instap {{ $herkomst['landing_page'] }}@endif
                                         @foreach($herkomst['notes'] as $note)
-                                            <br><span style="font-size: 0.85em; color: #9ca3af;">{{ $note }}</span>
+                                            <br><span style="font-size: 0.9em; color: #5f5e6b;">{{ $note }}</span>
                                         @endforeach
                                     </div>
                                 </td>
@@ -467,12 +267,6 @@
                                             Geniet
                                         @else
                                             Losbladig {{ $order->print_side === 'double' ? '(2-z)' : '(1-z)' }}
-                                        @endif
-                                        • 
-                                        @if($order->delivery_type === 'pickup')
-                                            <span style="color: #0369a1;">🏪 Afhalen</span>
-                                        @else
-                                            📦 Verzenden
                                         @endif
                                     </div>
                                 </td>
@@ -578,7 +372,7 @@
                                                 </svg>
                                             </button>
                                         @else
-                                            <button type="button" class="btn btn-secondary" onclick="createInvoice('{{ $order->order_number }}')" title="Factuur aanmaken voor deze bestelling" style="border: 1px dashed #6c757d;">
+                                            <button type="button" class="btn btn-secondary btn-nieuw" onclick="createInvoice('{{ $order->order_number }}')" title="Factuur aanmaken voor deze bestelling">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                                                     <polyline points="14 2 14 8 20 8"/>
@@ -717,7 +511,7 @@
     <!-- Verzend Modal -->
     <div class="modal-overlay" id="shipModal">
         <div class="modal" id="shipModalBox">
-            <h3><span id="shipTitle">📦 Bestelling verzenden</span> <span id="shipOrderNumber" style="color:#6c757d;font-weight:400;font-size:0.9rem;"></span></h3>
+            <h3><span id="shipTitle">📦 Bestelling verzenden</span> <span id="shipOrderNumber" style="color:#5f5e6b;font-weight:500;font-size:0.9rem;letter-spacing:0;"></span></h3>
 
             <form id="shipForm" method="POST" onsubmit="return confirmShip()">
                 @csrf

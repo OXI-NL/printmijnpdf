@@ -10,12 +10,12 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;900&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            background: #17172b url('/admin-raster.svg') right top / cover no-repeat;
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -24,7 +24,7 @@
         }
         .login-container {
             width: 100%;
-            max-width: 400px;
+            max-width: 420px;
         }
         .login-card {
             background: white;
@@ -48,9 +48,11 @@
         }
         .login-title {
             text-align: center;
-            font-size: 18px;
-            font-weight: 600;
-            color: #1a1a2e;
+            font-size: 34px;
+            font-weight: 900;
+            letter-spacing: -.04em;
+            line-height: 1.1;
+            color: #17172b;
             margin-bottom: 0.5rem;
         }
         .login-subtitle {
@@ -81,9 +83,9 @@
         }
         .form-group input:focus {
             outline: none;
-            border-color: #e63946;
+            border-color: #12b5ea;
             background: white;
-            box-shadow: 0 0 0 4px rgba(230, 57, 70, 0.1);
+            box-shadow: 0 0 0 4px rgba(18, 181, 234, 0.2);
         }
         .form-group input::placeholder {
             color: #adb5bd;
@@ -128,7 +130,7 @@
             justify-content: center;
             gap: 10px;
             transition: all 0.25s ease;
-            background: linear-gradient(135deg, #e63946 0%, #d62839 100%);
+            background: #e63946;
             color: white;
             box-shadow: 0 4px 12px rgba(230, 57, 70, 0.3);
             margin-top: 0.5rem;
@@ -151,8 +153,11 @@
             color: rgba(255, 255, 255, 0.5);
         }
         .footer a {
-            color: rgba(255, 255, 255, 0.7);
+            color: white;
             text-decoration: none;
+            background: #17172b;
+            padding: 8px 16px;
+            border-radius: 99px;
         }
         .footer a:hover {
             color: white;

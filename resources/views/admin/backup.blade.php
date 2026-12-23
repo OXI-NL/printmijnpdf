@@ -8,89 +8,10 @@
     <title>Admin - Back-up | PrintMijnPDF</title>
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: #f8f9fa;
-            min-height: 100vh;
-            color: #1a1a2e;
-            line-height: 1.6;
-        }
-        .header {
-            background: linear-gradient(135deg, #e63946 0%, #d62839 100%);
-            color: white;
-            padding: 1.5rem 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 1rem;
-        }
-        .header h1 { font-size: 1.5rem; font-weight: 700; }
-        .header-right { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
-        .header a { color: white; text-decoration: none; opacity: 0.9; }
-        .header a:hover { opacity: 1; }
-        .header .user-info { font-size: 14px; opacity: 0.9; }
-        .container { max-width: 1000px; margin: 0 auto; padding: 2rem; }
-        .card { background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 1.5rem; overflow: hidden; }
-        .card-header { padding: 1rem 1.5rem; border-bottom: 1px solid #e9ecef; }
-        .card-header h2 { font-size: 1.1rem; font-weight: 600; }
-        .card-body { padding: 1.25rem 1.5rem; }
-        .card-body p { margin-bottom: 0.75rem; }
-        .card-body p:last-child { margin-bottom: 0; }
-        .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1.5rem; margin-bottom: 1rem; }
-        .facts dt { color: #6c757d; font-size: 14px; }
-        .facts dd { font-weight: 500; overflow-wrap: anywhere; }
-        .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 1rem; }
-        .btn {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: 10px 16px; border-radius: 8px; border: none; cursor: pointer;
-            font-family: inherit; font-size: 14px; font-weight: 600; text-decoration: none;
-        }
-        .btn-primary { background: #e63946; color: white; }
-        .btn-primary:hover { background: #d62839; }
-        .btn-secondary { background: #f8f9fa; color: #1a1a2e; border: 1px solid #dee2e6; }
-        .btn-secondary:hover { background: #e9ecef; }
-        .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
-        .alert { padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 1.5rem; }
-        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
-        .alert-off { background: #fff3cd; color: #664d03; border: 1px solid #ffe69c; }
-        .table-wrap { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        th, td { text-align: left; padding: 0.6rem 1.5rem; border-bottom: 1px solid #f1f3f5; vertical-align: top; }
-        th { color: #6c757d; font-weight: 600; font-size: 13px; white-space: nowrap; }
-        td.msg { color: #6c757d; overflow-wrap: anywhere; }
-        .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-        .badge-succeeded { background: #d4edda; color: #155724; }
-        .badge-failed { background: #f8d7da; color: #721c24; }
-        .badge-running, .badge-requested { background: #e7f1ff; color: #084298; }
-        .checks { list-style: none; }
-        .checks li { padding: 0.6rem 0; border-bottom: 1px solid #f1f3f5; display: grid; grid-template-columns: 5.5rem 1fr; gap: 0.75rem; }
-        .checks li:last-child { border-bottom: none; }
-        .checks .hint { color: #6c757d; font-size: 14px; }
-        .muted { color: #6c757d; font-size: 14px; }
-        code { background: #f1f3f5; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
-        @media (max-width: 700px) {
-            .container { padding: 1rem; }
-            .facts { grid-template-columns: 1fr; gap: 0; }
-            .facts dd { margin-bottom: 0.5rem; }
-            th, td { padding: 0.6rem 0.75rem; }
-        }
-    </style>
+    @include('admin.partials.stijl')
 </head>
-<body>
-    <div class="header">
-        <h1>Back-up naar Dropbox</h1>
-        <div class="header-right">
-            <span class="user-info">Ingelogd als: {{ session('admin_username', 'Admin') }}</span>
-            <a href="{{ route('admin.orders') }}">← Bestellingen</a>
-        </div>
-    </div>
+<body class="smal">
+    @include('admin.partials.kop', ['titel' => 'Back-up naar Dropbox', 'actief' => 'backup'])
 
     <div class="container">
         @if(session('success'))

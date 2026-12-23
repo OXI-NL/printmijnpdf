@@ -6,19 +6,10 @@
     <meta name="robots" content="noindex, nofollow">
     <title>Admin - Aanvragen | PrintMijnPDF</title>
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     @include('admin.partials.quote-styles')
 </head>
-<body>
-    <div class="header">
-        <h1>Aanvragen afwijkend formaat</h1>
-        <div class="header-right">
-            <span class="user-info">Ingelogd als: {{ session('admin_username', 'Admin') }}</span>
-            <a href="{{ route('admin.orders') }}">← Bestellingen</a>
-        </div>
-    </div>
+<body class="smal">
+    @include('admin.partials.kop', ['titel' => 'Aanvragen afwijkend formaat', 'actief' => 'quotes'])
 
     <div class="container">
         @if(session('success'))
