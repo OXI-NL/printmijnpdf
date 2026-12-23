@@ -9,11 +9,19 @@
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     @include('admin.partials.stijl')
+    <style>
+        .naast { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 50px; }
+        .stand { flex: 1 1 340px; min-width: 0; }
+        .laatste { flex: 3 1 560px; min-width: 0; }
+        .laatste td, .laatste th { padding-left: 8px; padding-right: 8px; }
+        .laatste table { min-width: 620px; }
+        .uitleg { max-width: 90ch; }
+    </style>
 </head>
-<body class="smal">
+<body>
     @include('admin.partials.kop', ['titel' => 'Back-up naar Dropbox', 'actief' => 'backup'])
 
-    <div class="container">
+    <main class="container">
         @if(session('success'))
             <div class="alert alert-success">{{ session('success') }}</div>
         @endif
@@ -30,6 +38,8 @@
             <div class="alert alert-error"><strong>{{ $notice['text'] }}</strong></div>
         @endif
 
+        <div class="naast">
+        <div class="stand">
         <div class="card">
             <div class="card-header"><h2>Stand</h2></div>
             <div class="card-body">
@@ -67,7 +77,7 @@
                 <div class="actions">
                     <form method="POST" action="{{ route('admin.backup.test') }}">
                         @csrf
-                        <button type="submit" class="btn btn-secondary">Test back-up</button>
+                        <button type="submit" class="btn">Test back-up</button>
                     </form>
                     <form method="POST" action="{{ route('admin.backup.request') }}">
                         @csrf
@@ -103,7 +113,8 @@
             </div>
         @endif
 
-        <div class="card">
+        </div>
+        <div class="card laatste">
             <div class="card-header"><h2>Laatste back-ups</h2></div>
             @if($runs->isEmpty())
                 <div class="card-body"><p class="muted">Er is nog geen back-up gemaakt.</p></div>
@@ -134,7 +145,9 @@
             @endif
         </div>
 
-        <div class="card">
+        </div>
+
+        <div class="card uitleg">
             <div class="card-header"><h2>Wat erin zit en hoe je iets terughaalt</h2></div>
             <div class="card-body">
                 <p>In één ZIP met wachtwoord (AES-256): de database, de facturen, creditnota's en verzendlabels, het bestand <code>.env</code> en de PDF's van orders die nog gemaakt moeten worden. Is een order verzonden, afgeleverd of geannuleerd, dan gaat de PDF van de klant niet meer mee.</p>
@@ -142,6 +155,6 @@
                 <p class="muted">De volledige uitleg, ook voor het opbouwen op een nieuwe server, staat in <code>docs/back-up.md</code> in de repository.</p>
             </div>
         </div>
-    </div>
+    </main>
 </body>
 </html>

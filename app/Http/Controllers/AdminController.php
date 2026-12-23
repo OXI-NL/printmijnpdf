@@ -10,12 +10,12 @@ use App\Models\Invoice;
 use App\Models\FinancialReport;
 use App\Models\Order;
 use App\Models\OrderShipment;
-use App\Models\QuoteRequest;
 use App\Services\BookletImpositionService;
 use App\Services\InvoiceService;
 use App\Services\MonthlyInvoiceSummaryService;
 use App\Services\PakbonService;
 use App\Services\PostNLService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -24,39 +24,87 @@ use FPDF;
 
 class AdminController extends Controller
 {
+    /** Filters boven de bestellijst, in de volgorde van de balk */
+    public const FILTERS = [
+        'alle' => 'Alle actieve',
+        'printen' => 'Te printen',
+        'afhalen' => 'Afhalen',
+        'verzenden' => 'Verzenden',
+        'vandaag' => 'Vandaag verzonden',
+        'archief' => 'Archief',
+    ];
+
     /**
-     * Toon alle bestellingen
+     * Toon de bestellingen: ?filter= (zie FILTERS) en ?zoek= binnen dat filter
      */
     public function orders(Request $request)
     {
-        $archive = $request->boolean('archief');
+        $filter = $request->input('filter');
+        if (!is_string($filter) || !isset(self::FILTERS[$filter])) {
+            // De oude link ?archief=1 blijft werken; iets onbekends toont alle actieve
+            $filter = $request->boolean('archief') ? 'archief' : 'alle';
+        }
+        $search = $request->input('zoek');
+        $search = is_string($search) ? trim(mb_substr($search, 0, 100)) : '';
 
-        $orders = Order::query()
-            ->with(['creditNotes', 'shipments'])
-            ->when($archive, fn ($q) => $q->whereNotNull('archived_at'), fn ($q) => $q->whereNull('archived_at'))
+        $orders = self::searchOrders(self::filteredOrders($filter), $search)
+            ->with(['creditNotes', 'shipments', 'invoice'])
             ->orderBy('created_at', 'desc')
             ->paginate(20)
-            ->withQueryString();
+            ->appends(array_filter(['filter' => $filter, 'zoek' => $search], fn ($value) => $value !== ''));
 
-        $activeCount = Order::whereNull('archived_at')->count();
-        $archivedCount = Order::whereNotNull('archived_at')->count();
+        // Na archiveren of verzenden kan de laatste pagina leeg zijn geraakt
+        if ($orders->isEmpty() && $orders->currentPage() > 1) {
+            $request->session()->reflash();
 
-        $postnlEnabled = PostNLService::isConfigured();
-
-        // Teller in de kop; vóór de migratie bestaat de tabel nog niet
-        try {
-            $newQuoteCount = QuoteRequest::where('status', QuoteRequest::STATUS_NEW)->count();
-        } catch (\Illuminate\Database\QueryException) {
-            $newQuoteCount = 0;
+            return redirect()->to($orders->url($orders->lastPage()));
         }
 
-        // Tellers voor de werkvloer; omzet staat alleen op Financieel (eigenaar)
-        $toPrintCount = Order::where('status', 'paid')->whereNull('archived_at')->count();
-        $shippedTodayCount = Order::where('status', 'shipped')
-            ->whereBetween('shipped_at', [now()->startOfDay(), now()->endOfDay()])
-            ->count();
+        // Dezelfde selectie als de lijst, dus het getal klopt altijd met wat je na klikken ziet
+        $counts = array_map(fn ($key) => self::filteredOrders($key)->count(), array_combine(array_keys(self::FILTERS), array_keys(self::FILTERS)));
 
-        return view('admin.orders', compact('orders', 'archive', 'activeCount', 'archivedCount', 'postnlEnabled', 'newQuoteCount', 'toPrintCount', 'shippedTodayCount'));
+        return view('admin.orders', [
+            'orders' => $orders,
+            'filter' => $filter,
+            'filters' => self::FILTERS,
+            'counts' => $counts,
+            'search' => $search,
+            'archive' => $filter === 'archief',
+            'postnlEnabled' => PostNLService::isConfigured(),
+        ]);
+    }
+
+    /** De bestellingen van een filter, voor de teller en voor de lijst */
+    private static function filteredOrders(string $filter): Builder
+    {
+        $query = Order::query();
+        if ($filter === 'archief') {
+            return $query->whereNotNull('archived_at');
+        }
+        $query->whereNull('archived_at');
+
+        return match ($filter) {
+            'printen' => $query->where('status', 'paid'),
+            'afhalen' => $query->where('status', 'paid')->where('delivery_type', 'pickup'),
+            'verzenden' => $query->where('status', 'paid')->where('delivery_type', '!=', 'pickup'),
+            'vandaag' => $query->where('status', 'shipped')->whereBetween('shipped_at', [now()->startOfDay(), now()->endOfDay()]),
+            default => $query,
+        };
+    }
+
+    /** Zoekt op naam, e-mail, bestandsnaam en bestelnummer; % en _ zijn gewone tekens */
+    private static function searchOrders(Builder $query, string $search): Builder
+    {
+        if ($search === '') {
+            return $query;
+        }
+        $term = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search) . '%';
+
+        return $query->where(function (Builder $q) use ($term) {
+            foreach (['customer_name', 'customer_email', 'pdf_original_name', 'order_number'] as $column) {
+                $q->orWhereRaw("{$column} LIKE ? ESCAPE '!'", [$term]);
+            }
+        });
     }
 
     /**

@@ -23,19 +23,25 @@
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
     @include('admin.partials.stijl')
     <style>
-        .velden { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 18px; }
-        .velden label, .veld { display: block; font-size: 13px; font-weight: 600; }
-        .velden input, .veld select, .veld input, td input { display: block; width: 100%; margin-top: 4px; padding: 9px 12px; border: 1px solid var(--lijn); border-radius: 10px; background: white; font-family: inherit; font-size: 14px; }
-        .velden input.leeg { background: var(--geel-licht); }
-        .veld { margin-bottom: 14px; max-width: 640px; }
-        .vink { display: block; padding: 5px 0; }
-        @media (max-width: 800px) { .velden { grid-template-columns: 1fr; } }
+        .velden { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 14px 18px; }
+        .velden label, .los { display: block; font-weight: 600; }
+        .velden .veld, .los .veld { margin-top: 4px; font-weight: 400; }
+        /* Een leeg boekhoudveld: wit zoals elk veld, met een gele rand en het woord leeg */
+        .veld.leeg { border-left: 6px solid #facc15; }
+        .leeg-teken { color: #92400e; font-size: 13px; }
+        .los { margin-bottom: 14px; max-width: 640px; }
+        .vink { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+        .vink input { flex: none; width: 20px; height: 20px; accent-color: var(--blauw); }
+        .tarieven { min-width: 620px; }
+        input[type=file].veld { padding: 9px 12px; }
+        @media (max-width: 900px) { .velden { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 700px) { .velden { grid-template-columns: minmax(0, 1fr); } }
     </style>
 </head>
-<body class="smal">
+<body>
     @include('admin.partials.kop', ['titel' => 'Boekhoudinstellingen', 'actief' => 'finance'])
 
-    <div class="container">
+    <main class="container">
         @if(session('success'))
             <div class="alert alert-success" role="status">{{ session('success') }}</div>
         @endif
@@ -54,7 +60,7 @@
                     <div class="card-body">
                         <div class="velden">
                             @foreach($fields as $key => $label)
-                                <label>{{ $label }}<input type="text" name="{{ $key }}" value="{{ old($key, $settings[$key]) }}" @class(['leeg' => $settings[$key] === ''])></label>
+                                <label>{{ $label }}@if($settings[$key] === '') <span class="leeg-teken">nog leeg</span>@endif<input type="text" name="{{ $key }}" value="{{ old($key, $settings[$key]) }}" @class(['veld', 'leeg' => $settings[$key] === ''])></label>
                             @endforeach
                         </div>
                     </div>
@@ -66,13 +72,13 @@
                 <div class="card-body">
                     <p class="muted">Welke btw-code hoort in Exact bij welk tarief. Dit verandert nooit iets aan het tarief of de btw van een bestelling.</p>
                 </div>
-                <div class="table-wrap"><table>
+                <div class="table-wrap"><table class="tarieven">
                     <thead><tr><th>Tarief (%)</th><th>Btw-code in Exact</th><th>Btw-rekening</th><th>Eigen omzetrekening (mag leeg)</th></tr></thead>
                     <tbody>
                         @foreach(array_values($rates) as $i => $rate)
                             <tr>
                                 @foreach(['rate' => 'Tarief', 'code' => 'Btw-code', 'vat_account' => 'Btw-rekening', 'account' => 'Omzetrekening'] as $key => $label)
-                                    <td><input type="text" name="vat_rates[{{ $i }}][{{ $key }}]" value="{{ $rate[$key] ?? '' }}" aria-label="{{ $label }} {{ $i + 1 }}"></td>
+                                    <td><input class="veld" type="text" name="vat_rates[{{ $i }}][{{ $key }}]" value="{{ $rate[$key] ?? '' }}" aria-label="{{ $label }} {{ $i + 1 }}"></td>
                                 @endforeach
                             </tr>
                         @endforeach
@@ -83,33 +89,33 @@
             <div class="card">
                 <div class="card-header"><h2>XML voor Exact</h2></div>
                 <div class="card-body">
-                    <label class="veld">XML-importformaat
-                        <select name="xml_format">
+                    <label class="los">XML-importformaat
+                        <select class="veld" name="xml_format">
                             <option value="">Nog niet bekend</option>
                             @foreach($formats as $key => $format)
                                 <option value="{{ $key }}" @selected(old('xml_format', $settings['xml_format']) === $key)>{{ $format->label() }}</option>
                             @endforeach
                         </select>
                     </label>
-                    <label class="veld">Hoe komt het totaal op de Mollie-rekening?
-                        <select name="mollie_settlement">
+                    <label class="los">Hoe komt het totaal op de Mollie-rekening?
+                        <select class="veld" name="mollie_settlement">
                             <option value="">Nog niet bekend</option>
                             @foreach($settlements as $key => $label)
                                 <option value="{{ $key }}" @selected(old('mollie_settlement', $settings['mollie_settlement']) === $key)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </label>
-                    <label class="veld">XML-schema (XSD) uit Exact
-                        <input type="file" name="xsd" accept=".xsd,.xml">
+                    <label class="los">XML-schema (XSD) uit Exact
+                        <input class="veld" type="file" name="xsd" accept=".xsd,.xml">
                     </label>
                     <p class="muted">{{ $settings['xsd_name'] !== '' ? 'Nu in gebruik: '.$settings['xsd_name'].'.' : 'Nog geen schema geüpload. Zonder schema komt er geen XML.' }}</p>
                 </div>
             </div>
 
             <div class="card">
-                <div class="card-body" style="padding-top: 20px;">
-                    <label class="veld">Geldt vanaf
-                        <input type="date" name="effective_from" value="{{ old('effective_from', $effectiveFrom) }}" required>
+                <div class="card-body">
+                    <label class="los">Geldt vanaf
+                        <input class="veld" type="date" name="effective_from" value="{{ old('effective_from', $effectiveFrom) }}" required>
                     </label>
                     <p class="muted">Telt voor rapportages met een boekingsdatum op of na deze dag. Kies de eerste dag van de oudste maand die je hiermee wilt boeken. Definitieve rapportages houden de instellingen van toen.</p>
                     <button class="btn btn-primary">Opslaan</button>
@@ -128,7 +134,7 @@
                     <label class="vink"><input type="checkbox" name="mollie" value="1"> Het totaal staat op de Mollie-rekening, of ik weet hoe ik het overboek</label>
                     <label class="vink"><input type="checkbox" name="posten" value="1"> Er staan geen onverwachte openstaande posten</label>
                     <label class="vink"><input type="checkbox" name="vat_amount_kept" value="1"> Exact nam het btw-bedrag tot op de cent over (nodig als er een afrondingsverschil is)</label>
-                    <label class="veld" style="margin-top: 10px;">Opmerking<input type="text" name="note" maxlength="500" value="{{ old('note') }}"></label>
+                    <label class="los" style="margin-top: 10px;">Opmerking<input class="veld" type="text" name="note" maxlength="500" value="{{ old('note') }}"></label>
                     <button class="btn" @disabled(! $trialPossible)>Proefimport bevestigen</button>
                 </form>
             </div>
@@ -151,6 +157,6 @@
                 </table></div>
             @endif
         </div>
-    </div>
+    </main>
 </body>
 </html>

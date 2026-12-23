@@ -3,7 +3,7 @@
     use App\Services\Accounting\Period;
     $t = $data['totals'];
     $mollie = $data['mollie'];
-    $icons = ['ok' => ['🟢', 'Goedgekeurd'], 'warn' => ['🟠', 'Aandacht vereist'], 'block' => ['🔴', 'Geblokkeerd']];
+    $oordeel = ['ok' => 'Goedgekeurd', 'warn' => 'Aandacht vereist', 'block' => 'Geblokkeerd'];
     $isFinal = (bool) $report?->isFinal();
     $status = $report === null ? 'Nog niet gemaakt' : ($stale ? 'Concept, gewijzigd sinds de controle' : $report->status_label);
     $canFinalize = $report && ! $isFinal && ! $stale && $report->status === \App\Models\FinancialReport::CHECKED;
@@ -18,23 +18,34 @@
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
     @include('admin.partials.stijl')
     <style>
-        .r, th.r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-        select, input[type=text] { padding: 9px 12px; border: 1px solid var(--lijn); border-radius: 10px; background: white; font-family: inherit; font-size: 14px; font-weight: 600; }
-        .rij { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-        .naast { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+        .rij { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .rij .veld { width: auto; }
+        .r, th.r { text-align: right; white-space: nowrap; }
+        .naast { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 50px; align-items: start; }
+        .naast .card-header { min-height: 30px; }
         .som td { font-weight: 800; }
-        .stats { grid-template-columns: repeat(4, 1fr); }
-        .stat-card .value { font-size: 36px; }
-        .checks li { grid-template-columns: 1.6rem 1fr; }
+        .toestand { margin-left: 8px; font-size: 16px; }
+        .oordeel { font-weight: 700; }
+        .oordeel.ok { color: var(--goed); }
+        .oordeel.warn { color: #92400e; }
+        .oordeel.block { color: var(--rood-diep); }
+        .checks li { grid-template-columns: 12px minmax(0, 1fr); overflow-wrap: anywhere; }
+        .stip { width: 12px; height: 12px; margin-top: 5px; border-radius: 3px; }
+        .stip.ok { background: var(--goed); }
+        .stip.warn { background: #d97706; }
+        .stip.block { background: var(--rood-diep); }
         .checks ul { margin: 4px 0 0 18px; font-size: 13px; color: var(--grijs); }
-        .goed summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
-        @media (max-width: 1100px) { .naast { grid-template-columns: 1fr; gap: 0; } .stats { grid-template-columns: 1fr 1fr; } }
+        .checks ul li { display: list-item; padding: 0; border: 0; }
+        .goed summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
+        .onder-tabel { padding-top: 14px; }
+        @media (max-width: 1100px) { .naast { grid-template-columns: minmax(0, 1fr); } }
+        @media (max-width: 700px) { th, td { padding-left: 6px; padding-right: 6px; } }
     </style>
 </head>
-<body class="smal">
+<body>
     @include('admin.partials.kop', ['titel' => 'Maandrapportage', 'actief' => 'finance'])
 
-    <div class="container">
+    <main class="container">
         @if(session('success'))
             <div class="alert alert-success" role="status">{{ session('success') }}</div>
         @endif
@@ -50,14 +61,14 @@
 
         <div class="card">
             <div class="card-header">
-                <h2>{{ ucfirst($period->label()) }} <span class="badge {{ $isFinal ? 'badge-paid' : 'badge-quoted' }}">{{ $status }}</span></h2>
+                <h2>{{ ucfirst($period->label()) }} <span class="badge toestand {{ $isFinal ? 'badge-paid' : 'badge-quoted' }}">{{ $status }}</span></h2>
                 <form method="GET" action="{{ route('admin.reports') }}" class="rij">
-                    <select name="maand" aria-label="Maand">
+                    <select class="veld" name="maand" aria-label="Maand">
                         @foreach(Period::monthNames() as $number => $name)
                             <option value="{{ $number }}" @selected($number === $period->month)>{{ ucfirst($name) }}</option>
                         @endforeach
                     </select>
-                    <select name="jaar" aria-label="Jaar">
+                    <select class="veld" name="jaar" aria-label="Jaar">
                         @for($y = $currentYear; $y >= 2024; $y--)
                             <option value="{{ $y }}" @selected($y === $period->year)>{{ $y }}</option>
                         @endfor
@@ -71,9 +82,9 @@
                     <dt>Boekingsreferentie</dt><dd>{{ $data['booking_reference'] }}</dd>
                     <dt>Boekingsdatum</dt><dd>{{ \Carbon\Carbon::parse($data['booking_date'])->format('d-m-Y') }}</dd>
                     <dt>Omschrijving</dt><dd>{{ $data['description'] }}</dd>
-                    <dt>Controle van de cijfers</dt><dd>{{ $icons[$result][0] }} {{ $icons[$result][1] }}</dd>
+                    <dt>Controle van de cijfers</dt><dd><span class="oordeel {{ $result }}">{{ $oordeel[$result] }}</span></dd>
                     @if($xmlResult)
-                        <dt>Controle voor Exact XML</dt><dd>{{ $icons[$xmlResult][0] }} {{ $icons[$xmlResult][1] }}</dd>
+                        <dt>Controle voor Exact XML</dt><dd><span class="oordeel {{ $xmlResult }}">{{ $oordeel[$xmlResult] }}</span></dd>
                     @endif
                     @if($isFinal)
                         <dt>Definitief sinds</dt><dd>{{ $report->finalized_at->format('d-m-Y H:i') }} door {{ $report->finalized_by }}</dd>
@@ -103,7 +114,7 @@
                         <form method="POST" action="{{ route('admin.reports.check', $period->key()) }}" class="rij">
                             @csrf
                             @if($needsCorrection || $data['kind'] === 'correctie')
-                                <select name="boekingsdatum" aria-label="Boekingsdatum van de correctie">
+                                <select class="veld" name="boekingsdatum" aria-label="Boekingsdatum van de correctie">
                                     <option value="oorspronkelijk">Boeken in {{ $period->label() }}</option>
                                     <option value="huidig" @selected($data['booking_date'] !== $period->end()->toDateString())>Boeken in de huidige maand</option>
                                 </select>
@@ -114,13 +125,13 @@
                     @if($report && ! $isFinal)
                         <form method="POST" action="{{ route('admin.reports.finalize', $report) }}" onsubmit="return confirm('Definitief maken? De cijfers en de PDF liggen daarna vast. Een wijziging kan dan alleen nog met een correctierapportage.')">
                             @csrf
-                            <button class="btn btn-primary" @disabled(! $canFinalize)>Rapportage definitief maken</button>
+                            <button class="btn btn-definitief" @disabled(! $canFinalize)>Rapportage definitief maken</button>
                         </form>
                     @endif
                     @if($isFinal && $report->processed_at === null)
                         <form method="POST" action="{{ route('admin.reports.processed', $report) }}" onsubmit="return confirm('{{ $report->exported_at ? 'Staat deze boeking in Exact?' : 'Let op: je hebt de XML nog niet gedownload, dus die staat ook nog niet in Exact. Klik op Annuleren en download eerst de XML. Klik alleen op OK als je deze maand op een andere manier in Exact hebt geboekt.' }}')">
                             @csrf
-                            <button class="btn btn-success">Markeren als verwerkt in Exact</button>
+                            <button class="btn btn-primary">Markeren als verwerkt in Exact</button>
                         </form>
                     @endif
                     @if($isFinal && $report->processed_at !== null && $report->xml_path === null)
@@ -144,10 +155,10 @@
         </div>
 
         <div class="stats">
-            <div class="stat-card rood"><div class="label">Netto-omzet incl. btw</div><div class="value">{{ M::euro($t['net']['incl']) }}</div></div>
-            <div class="stat-card cyaan"><div class="label">Netto-omzet excl. btw</div><div class="value">{{ M::euro($t['net']['excl']) }}</div></div>
+            <div class="stat-card"><div class="label">Netto-omzet incl. btw</div><div class="value">{{ M::euro($t['net']['incl']) }}</div></div>
+            <div class="stat-card"><div class="label">Netto-omzet excl. btw</div><div class="value">{{ M::euro($t['net']['excl']) }}</div></div>
             <div class="stat-card"><div class="label">Af te dragen btw</div><div class="value">{{ M::euro($t['net']['vat']) }}</div></div>
-            <div class="stat-card inkt"><div class="label">Betaalde bestellingen</div><div class="value">{{ $t['orders'] }}</div></div>
+            <div class="stat-card"><div class="label">Betaalde bestellingen</div><div class="value">{{ $t['orders'] }}</div></div>
         </div>
 
         <div class="naast">
@@ -183,7 +194,7 @@
                         <tr class="som"><td colspan="2">Totaal</td><td class="r">{{ M::euro($data['booking']['debit']) }}</td><td class="r">{{ M::euro($data['booking']['credit']) }}</td></tr>
                     </tbody>
                 </table></div>
-                <div class="card-body" style="padding-top: 14px;"><p class="muted">@if($settings['account_debtors'] !== '')Het totaal komt op {{ $settings['account_debtors'] }}. De overboeking naar {{ $settings['account_mollie'] }} is een aparte boeking. @endif De Mollie-kosten staan hier niet in. Boek die met de factuur van Mollie op {{ $settings['account_mollie_fees'] ?: 'de kostenrekening' }}.</p></div>
+                <div class="card-body onder-tabel"><p class="muted">@if($settings['account_debtors'] !== '')Het totaal komt op {{ $settings['account_debtors'] }}. De overboeking naar {{ $settings['account_mollie'] }} is een aparte boeking. @endif De Mollie-kosten staan hier niet in. Boek die met de factuur van Mollie op {{ $settings['account_mollie_fees'] ?: 'de kostenrekening' }}.</p></div>
             </div>
         </div>
 
@@ -200,12 +211,12 @@
                     <ul class="checks">
                         @foreach($open as $check)
                             <li>
-                                <span title="{{ $icons[$check['level']][1] }}">{{ $icons[$check['level']][0] }}</span>
-                                <span><strong>{{ $check['label'] }}</strong> <span class="muted">{{ $icons[$check['level']][1] }}</span><br>{{ $check['message'] }}
+                                <span class="stip {{ $check['level'] }}" title="{{ $oordeel[$check['level']] }}"></span>
+                                <span><strong>{{ $check['label'] }}</strong> <span class="muted">{{ $oordeel[$check['level']] }}</span><br>{{ $check['message'] }}
                                     @if($check['items'] !== [])
                                         <ul>
-                                            @foreach(array_slice($check['items'], 0, 50) as $item)<li style="display: list-item; padding: 0; border: 0;">{{ $item }}</li>@endforeach
-                                            @if(count($check['items']) > 50)<li style="display: list-item; padding: 0; border: 0;">en nog {{ count($check['items']) - 50 }}</li>@endif
+                                            @foreach(array_slice($check['items'], 0, 50) as $item)<li>{{ $item }}</li>@endforeach
+                                            @if(count($check['items']) > 50)<li>en nog {{ count($check['items']) - 50 }}</li>@endif
                                         </ul>
                                     @endif
                                 </span>
@@ -214,10 +225,10 @@
                     </ul>
                     @if($good !== [])
                         <details class="goed">
-                            <summary>🟢 {{ count($good) }} goedgekeurd</summary>
+                            <summary>{{ count($good) }} goedgekeurd</summary>
                             <ul class="checks">
                                 @foreach($good as $check)
-                                    <li><span title="Goedgekeurd">🟢</span><span><strong>{{ $check['label'] }}</strong><br><span class="muted">{{ $check['message'] }}</span></span></li>
+                                    <li><span class="stip ok" title="Goedgekeurd"></span><span><strong>{{ $check['label'] }}</strong><br><span class="muted">{{ $check['message'] }}</span></span></li>
                                 @endforeach
                             </ul>
                         </details>
@@ -245,7 +256,7 @@
                     <tr><td>Factuur van Mollie {{ $invoice['reference'] }}: {{ M::euro($invoice['net']) }} + {{ M::euro($invoice['vat']) }} btw</td><td class="r">{{ M::euro($invoice['gross']) }}</td></tr>
                 @endforeach
             </tbody></table></div>
-            <div class="card-body" style="padding-top: 14px;">
+            <div class="card-body onder-tabel">
                 @foreach($mollie['errors'] as $part => $message)
                     <p class="muted">{{ ['transactions' => 'Mutaties', 'balance' => 'Saldo', 'invoices' => 'Facturen'][$part] ?? $part }}: {{ $message }}</p>
                 @endforeach
@@ -260,8 +271,8 @@
                 <p class="muted">Staat een factuur al apart in Exact? Registreer hem hier, dan telt die omzet niet nog eens mee.</p>
                 <form method="POST" action="{{ route('admin.reports.separate.store') }}" class="rij">
                     @csrf
-                    <input type="text" name="order_number" value="{{ old('order_number') }}" placeholder="Bestelnummer" aria-label="Bestelnummer" required maxlength="50">
-                    <input type="text" name="exact_reference" value="{{ old('exact_reference') }}" placeholder="Boekstuk in Exact" aria-label="Boekstuk in Exact" required maxlength="100">
+                    <input class="veld" type="text" name="order_number" value="{{ old('order_number') }}" placeholder="Bestelnummer" aria-label="Bestelnummer" required maxlength="50">
+                    <input class="veld" type="text" name="exact_reference" value="{{ old('exact_reference') }}" placeholder="Boekstuk in Exact" aria-label="Boekstuk in Exact" required maxlength="100">
                     <button class="btn">Registreren</button>
                 </form>
             </div>
@@ -310,6 +321,6 @@
                 </tbody></table></div>
             </div>
         @endif
-    </div>
+    </main>
 </body>
 </html>
