@@ -1,4 +1,4 @@
-{{-- Gedeelde look van de admin. Alleen vormgeving. Vaste betekenis: groen is afhalen, lichtblauw is verzenden (altijd met pictogram en woord), rood is de laatste, definitieve stap. --}}
+{{-- Gedeelde look van de admin. Alleen vormgeving. Vaste betekenis: groen is afhalen, lichtblauw is verzenden (altijd met pictogram en woord), rood is de laatste, definitieve stap (de afhaalmail is groen, net als de afhaalknop in de lijst). --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet">
@@ -76,6 +76,8 @@
         .btn-primary:hover { background: var(--blauw-licht); color: #fff; }
         .btn-definitief { background: var(--rood); border-color: var(--rood); color: #fff; font-weight: 700; }
         .btn-definitief:hover { background: var(--rood-diep); border-color: var(--rood-diep); color: #fff; }
+        .btn-afhalen { background: var(--afhalen-inkt); border-color: var(--afhalen-inkt); color: #fff; font-weight: 700; }
+        .btn-afhalen:hover { background: var(--goed); border-color: var(--goed); color: #fff; }
         .btn-danger { border-color: var(--rood); color: var(--rood-diep); }
         .btn-danger:hover { border-color: var(--rood-diep); color: var(--rood-diep); }
         .btn-small { min-height: 38px; padding: 6px 13px; font-size: 14px; }

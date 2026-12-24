@@ -42,6 +42,11 @@
         .orders tbody tr { cursor: pointer; }
         .orders tbody tr:hover td { background: var(--hover); }
         .orders tbody tr.gekozen td { background: var(--gekozen); }
+        /* Nog te doen: de hele regel gekleurd, lichtblauw voor verzenden en lichtgroen voor afhalen; verwerkt is wit */
+        .orders .te-doen { --rij: #eef7fe; --rij-actief: var(--verzenden); background: var(--rij); transition: background .15s; }
+        .orders .te-doen.rij-afhalen { --rij: #effbf3; --rij-actief: var(--afhalen); }
+        .orders tbody tr.te-doen:hover, .orders tbody tr.te-doen.gekozen { background: var(--rij-actief); }
+        .orders tbody tr.te-doen:hover td, .orders tbody tr.te-doen.gekozen td { background: none; }
         .orders td small { display: block; color: var(--grijs); font-size: 13px; }
         .orders .kies { width: 44px; padding: 0; }
         .kies label { display: flex; align-items: center; justify-content: center; min-height: 44px; cursor: pointer; }
@@ -110,7 +115,7 @@
             .orders { display: block; min-width: 0; }
             .orders thead { display: none; }
             .orders tbody { display: block; border-top: 2px solid var(--blauw); }
-            .orders tbody tr { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; border-bottom: 1px solid var(--lijn); padding-bottom: 12px; }
+            .orders tbody tr { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; border-bottom: 1px solid var(--lijn); padding: 0 12px 12px 0; }
             .orders td { padding: 3px 0; border: 0; max-width: none; }
             .orders .kies { grid-row: 1; }
             .orders .soort { grid-row: 1; justify-self: start; align-self: center; padding: 4px 10px 4px 8px; border-radius: 6px; }
@@ -260,7 +265,7 @@
                             $afhalen = $order->delivery_type === 'pickup';
                             $volgUrl = in_array($order->status, ['shipped', 'delivered'], true) ? $order->trackTraceUrl() : null;
                         @endphp
-                        <tr data-rij="{{ $nummer }}" @class(['te-doen' => in_array($order->status, ['paid', 'processing'], true) && !$order->archived_at])>
+                        <tr data-rij="{{ $nummer }}" @class(['te-doen' => in_array($order->status, ['paid', 'processing'], true) && !$order->archived_at, 'rij-afhalen' => $afhalen])>
                             <td class="kies"><label><input type="checkbox" form="bulkForm" name="order_numbers[]" value="{{ $nummer }}" class="order-checkbox" onchange="updateBulkBar()" aria-label="Selecteer {{ $nummer }} van {{ $order->customer_name }}"></label></td>
                             <td @class(['soort', 'afhalen' => $afhalen, 'verzenden' => !$afhalen])>@include('admin.partials.levering')</td>
                             <td class="klant"><a href="#{{ $nummer }}">{{ $order->customer_name }}</a><small>{{ $order->customer_email }}</small></td>
@@ -280,7 +285,7 @@
                             <td class="volgende">@if($order->status === 'paid' && !$order->archived_at)
                                 @if($afhalen)
                                     {{-- Het formulier met de bevestigingsvraag staat in het paneel --}}
-                                    <button type="submit" form="afhaal-{{ $nummer }}" class="btn btn-primary">Klaar voor afhalen</button>
+                                    <button type="submit" form="afhaal-{{ $nummer }}" class="btn btn-afhalen">Klaar voor afhalen</button>
                                 @else
                                     <a href="#{{ $nummer }}" class="btn btn-primary" data-ship="{{ $nummer }}">Verzenden</a>
                                 @endif
