@@ -31,7 +31,7 @@
                     @csrf
                     <input type="hidden" name="status" value="shipped">
                     <input type="hidden" name="pickup" value="1">
-                    <button type="submit" class="btn btn-definitief">Afhaalmail versturen</button>
+                    <button type="submit" class="btn btn-afhalen">Afhaalmail versturen</button>
                 </form>
             </section>
         @endif
